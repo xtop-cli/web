@@ -128,7 +128,7 @@ ctx.data_dir()                  // Host-provided plugin data dir</code></pre>
 <h2 id="data-providers">Data providers</h2>
 
 <p>El kernel muestrea el sistema con su propio provider
-(<code>SysinfoProvider</code> en <code>src/providers/sysinfo/</code>) y compone
+(<code>SinfProvider</code> en <code>src/providers/sinf/</code>) y compone
 los providers de los plugins mediante <code>CompositeProvider</code>:</p>
 
 <ul>

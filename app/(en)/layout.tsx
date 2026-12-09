@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     template: "%s · Xtop",
   },
   description: COPY.en.meta.description,
-  keywords: ["xtop", "tui", "system monitor", "rust", "ratatui", "terminal", "sysinfo"],
+  keywords: ["xtop", "tui", "system monitor", "rust", "ratatui", "terminal", "sinf"],
   authors: [{ name: "xtop-cli", url: "https://github.com/xtop-cli" }],
   openGraph: {
     type: "website",

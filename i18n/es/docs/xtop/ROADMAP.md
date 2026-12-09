@@ -6,7 +6,7 @@ Se sincroniza automáticamente con las Issues de GitHub.
 ## Fase 1: Funcionalidades principales <!-- phase:core -->
 
 - [x] Estructura TUI básica con `ratatui` y `crossterm` (#1)
-- [x] Recopilación de información del sistema con `sysinfo` (#2)
+- [x] Recopilación de información del sistema con `sinf` (#2)
 - [x] Uso de CPU por núcleo y detección de la temperatura máxima (#3)
 - [x] Monitorización de Memoria y Swap con gráficos históricos (#4)
 - [x] Seguimiento de subida y descarga de red (#5)

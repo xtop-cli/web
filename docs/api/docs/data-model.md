@@ -12,11 +12,11 @@ Rust values. Serde derives are reserved for types that are persisted or
 configured: `AlertThresholds` (kernel config, see below) and the glyph enums
 in `xtop-widget-api`.
 
-Population facts in this document are grounded in the kernel's sysinfo
-provider (`xtop/src/providers/sysinfo/provider.rs`) and the platform probes
-under `xtop/src/providers/sysinfo/platform/`, which implement the contract's
+Population facts in this document are grounded in the kernel's sinf
+provider (`xtop/src/providers/sinf/provider.rs`) and the platform probes
+under `xtop/src/providers/sinf/platform/`, which implement the contract's
 `SystemDataProvider`. "Extras" (batteries, GPUs, per-interface IPs, thread
-counts, mount options, governors) come from the platform trees; the sysinfo
+counts, mount options, governors) come from the platform trees; the sinf
 crate provides the rest. Platform coverage: Linux reads `/sys` and `/proc`;
 macOS implements batteries (`pmset`), interface IPs (`getifaddrs`), mount
 options (`mount(8)`), thread counts (`proc_pidinfo`) and Directory Services
@@ -40,35 +40,70 @@ RIDs) under `platform/windows/`. Fallback platforms return empty values.
 | `ProcessInfo` | One process, with the full forensic field set (P0/P1/P2 groups below). |
 | `LoadAvg` | 1/5/15-minute load averages. |
 | `BatteryInfo` | One battery (platform probe). |
-| `GpuInfo` | One GPU (nvidia-smi probe, sysfs fallback). |
+| `GpuInfo` | One GPU (`sinf::gpu::Gpus`, with sysfs/nvidia-smi fallback probes). |
 | `SystemInfo` | Slowly changing machine identity (hostname, OS, kernel, desktop, shell, CPU model, package power). |
+| `SystemDetails` | Optional extended sinf data: `MemoryDetails`, `DiskDetails`, `NetworkDetails`, `ProcessDetails`, `RouteInfo` and DNS servers. |
+| `MemoryDetails` | Buffers/cache/shared/slab, PSI pressure, zram devices and NUMA node count. |
+| `DiskDetails` | Disk kind, inode usage, SMART `DiskHealthInfo` and partitions per mount. |
+| `NetworkDetails` | Per-interface MAC and `WirelessInfo` (SSID, signal, quality, frequency). |
+| `ProcessDetails` | Extended per-process I/O, priority, affinity, security context, cgroup limits, TCP usage, thread kind, open files and namespaces. |
 
 `SystemSnapshot` fields: `cpus`, `memory`, `swap`, `disks`, `networks`,
 `processes`, `load_avg`, `uptime`, `cpu_temp`, `disk_io`, `batteries`,
-`gpus`, `sys_info`.
+`gpus`, `sys_info`, `details`.
 
 ## What the kernel provider populates
 
-The kernel's `SysinfoProvider` populates the snapshot as follows (line
-references are to `xtop/src/providers/sysinfo/provider.rs` in the sibling
+The kernel's `SinfProvider` populates the snapshot as follows (line
+references are to `xtop/src/providers/sinf/provider.rs` in the sibling
 kernel repo, read-only reference):
 
 | Struct / field | Source |
 |---|---|
-| `CpuInfo { name, usage, cpu_id, frequency, governor, temp_c }` | sysinfo `cpus()` per core; `cpu_id` is the enumeration index; `governor` from the platform probe `read_cpu_governor(i)`; `temp_c` per-core °C from the platform probe `read_core_temps` — Linux coretemp when the sensors map onto the logical cores, `None` everywhere else (macOS and Windows have no per-core sensor source — Windows thermal zones are aggregate, read via WMI by sysinfo `Components` for `cpu_temp` — or Linux hosts without readable per-core sensors) |
-| `MemoryInfo { total, used, available, free, percent }` | sysinfo memory getters; `percent = used/total*100`, `0.0` when total is 0 |
-| `SwapInfo { total, used, free, percent }` | sysinfo swap getters; same percent rule |
-| `DiskInfo { mount_point, total_space, available_space, used_space, percent, file_system, mount_options }` | sysinfo `Disks`; `used = total - available`; `mount_options` looked up from the platform probe `read_mount_options()` |
-| `DiskIOInfo { name, read_bytes, write_bytes, read_speed, write_speed }` | sysinfo `DiskUsage`; speeds are byte deltas since the previous refresh over the elapsed time |
-| `NetworkInfo { name, received, transmitted, rx_speed, tx_speed, ip }` | sysinfo `Networks`; speeds computed from deltas since the previous refresh; `ip` from `read_interface_ips()` |
-| `ProcessInfo` | sysinfo `processes()` (see the P0/P1/P2 groups below) |
+| `CpuInfo { name, usage, cpu_id, frequency, governor, temp_c }` | sinf `cpus()` per core for name/usage/frequency; governor and per-core temperature from `System::cpu_details()`, with the platform probes as fallback |
+| `MemoryInfo { total, used, available, free, percent }` | sinf memory getters; `percent = used/total*100`, `0.0` when total is 0; extended breakdown in `SystemDetails::memory` |
+| `SwapInfo { total, used, free, percent }` | sinf swap getters; same percent rule |
+| `DiskInfo { mount_point, total_space, available_space, used_space, percent, file_system, mount_options }` | sinf `Disks`; `used = total - available`; mount options from `Disk::mount_options()` with the platform probe as fallback; extended data in `SystemDetails::disks` |
+| `DiskIOInfo { name, read_bytes, write_bytes, read_speed, write_speed }` | sinf `DiskUsage` cumulative `total_*` counters; speeds from the per-refresh deltas over the elapsed time |
+| `NetworkInfo { name, received, transmitted, rx_speed, tx_speed, ip }` | sinf `Networks`; cumulative `total_*` counters; speeds from the per-refresh deltas; `ip` from `NetworkData::ip_networks()` (platform probe fallback); MAC/wireless in `SystemDetails::networks` |
+| `ProcessInfo` | sinf `processes()` (see the P0/P1/P2 groups below); extended per-process fields in `SystemDetails::processes` |
 | `LoadAvg { one, five, fifteen }` | `System::load_average()` |
 | `BatteryInfo` | platform `read_batteries()` — Linux `/sys/class/power_supply`, macOS `pmset`, Windows `GetSystemPowerStatus` (single aggregate battery); fallback platforms empty |
-| `GpuInfo` | `read_gpu_info()`: shared nvidia-smi probe first, then the platform sysfs fallback when the list is empty |
-| `SystemInfo { hostname, os_version, kernel, desktop_env, shell, cpu_model, package_power_w }` | host/os/kernel/desktop/shell captured **once at provider construction**: `System::host_name()`, `System::long_os_version()`, `System::kernel_version()`, `XDG_CURRENT_DESKTOP`/`DESKTOP_SESSION`, `SHELL`/`ComSpec`; cached on the provider. `cpu_model` = the sysinfo CPU **brand** string of the first logical core at construction (`System::cpus()[0].brand()`, e.g. "Intel(R) Core(TM) i7-14650HX"); sysinfo fills it on every platform it supports — an empty brand yields `None`. `package_power_w` is sampled **every refresh** from the Linux RAPL probe (see below); `None` when no readable RAPL source exists |
+| `GpuInfo` | sinf `Gpus` (vendor/model/usage/memory); the shared nvidia-smi and sysfs probes run only when sinf lists no GPUs |
+| `SystemInfo { hostname, os_version, kernel, desktop_env, shell, cpu_model, package_power_w }` | host/os/kernel/desktop/shell captured **once at provider construction**: `System::host_name()`, `System::long_os_version()`, `System::kernel_version()`, `XDG_CURRENT_DESKTOP`/`DESKTOP_SESSION`, `SHELL`/`ComSpec`; cached on the provider. `cpu_model` = the sinf CPU **brand** string of the first logical core at construction (`System::cpus()[0].brand()`, e.g. "Intel(R) Core(TM) i7-14650HX"); sinf fills it on every platform it supports — an empty brand yields `None`. `package_power_w` is sampled **every refresh** from the Linux RAPL probe (see below); `None` when no readable RAPL source exists |
 | `SystemInfo::package_power_w` (Linux RAPL probe) | instantaneous package power in watts, computed from Intel RAPL energy-counter **deltas** at the refresh cadence. Sources, in priority order: (1) `/sys/class/powercap/intel-rapl:<n>/energy_uj` for every domain whose `name` file reads `package-0` (one per socket; the readings are summed), falling back to the lowest-index `intel-rapl:<n>` domain when no `name` matches; (2) hwmon `energy*_input` under `/sys/class/hwmon/hwmon*/name` == `powercap`, first sensor only. Readings are in microjoules; wattage = `delta_energy_uj / 1_000_000 / elapsed_secs` with wrap-around-safe deltas (counters wrap at `max_energy_range_uj`). The first sample after boot establishes a baseline and yields `None` (no previous counter); an unreadable source (absent driver, permission denied, transient read failure) also yields `None` and resets the baseline — the value is never fabricated. macOS and Windows keep `None` (no public RAPL/package power source on either platform) and fallback platforms stub the probe to `None` |
-| `SystemSnapshot::cpu_temp` | maximum temperature over sysinfo `Components` |
+| `SystemSnapshot::cpu_temp` | maximum temperature over sinf `Components` |
 | `SystemSnapshot::uptime` | `System::uptime()` (seconds) |
+| `SystemSnapshot::details` | `SystemDetails` populated by the sinf provider (see below); empty/default where the platform exposes nothing |
+
+### `SystemDetails` — extended sinf data
+
+`SystemSnapshot.details` is the additive home for platform data beyond the
+classic per-tick structs. All fields are optional/empty when unavailable;
+consumers must degrade gracefully.
+
+- `memory: Option<MemoryDetails>`: buffers, page cache, shared memory,
+  reclaimable slab, CPU/memory/I/O `PressureSample` PSI averages, zram
+  devices and the NUMA node count.
+- `disks: Vec<DiskDetails>`: one entry per mount with `kind` (HDD/SSD/…),
+  inode total/free/percent, optional SMART `DiskHealthInfo` (healthy,
+  temperature, wear, power-on hours, sectors, model/serial/firmware) and
+  `PartitionInfo` entries.
+- `networks: Vec<NetworkDetails>`: one entry per interface with the MAC
+  address and optional `WirelessInfo` (SSID, signal dBm, link quality,
+  frequency).
+- `processes: Vec<ProcessDetails>`: extended process rows keyed by `pid`
+  for the processes kept in the snapshot. Scalar fields (I/O bytes and
+  syscalls, priority, nice, affinity, security context, cgroup memory
+  limits, thread kind, namespaces) are collected for the top processes;
+  the expensive TCP accounting and open-file lists are bounded to the top
+  few.
+- `routes: Vec<RouteInfo>` and `dns_servers: Vec<String>`: the system route
+  table and configured DNS servers.
+
+The hardware inventory (`sinf::hardware::Hardware`) is intentionally not
+part of the per-tick snapshot: it is exposed on demand by the kernel CLI
+(`xtop hardware`) and the provider's `hardware_inventory()` method.
 
 ### `ProcessInfo` — field groups
 
@@ -78,11 +113,10 @@ P0/P1/P2 markers below follow the provider source):
 - Base: `pid`, `name`, `cpu_usage`, `memory`, `user_id`, `state`, `cmd`
   (first argv element).
 - P0 (process identity): `exe_path`, `parent_pid`, `cmd_full` (full argv).
-- P1 (forensics): `start_time` (epoch seconds — the provider converts
-  sysinfo's boot-relative start via `boot_epoch = now - uptime` so consumers
-  compare against one clock), `run_time` (`now - start_time`),
-  `effective_user_id`, `group_id`, `cwd`, `thread_count` (platform probe
-  `read_thread_count`).
+- P1 (forensics): `start_time` (epoch seconds — sinf reports the start
+  time directly), `run_time` (`now - start_time`), `effective_user_id`,
+  `group_id`, `cwd`, `thread_count` (sinf `Process::tasks` for the kept
+  processes).
 - P2 (resources): `open_files`, `open_files_limit`, `disk_total_read_bytes`,
   `disk_total_write_bytes`, `environ`, `session_id`.
 
@@ -118,7 +152,7 @@ One `SystemSnapshot` is produced per monitoring tick:
 1. The kernel ticks at the configured interval (default `update_interval_ms`
    = 1000 in the kernel's `Config` default; `AppState::on_tick` in
    `xtop/src/state/app.rs`).
-2. `provider.refresh_all()` refreshes sysinfo, disks, networks and
+2. `provider.refresh_all()` refreshes sinf, disks, networks and
    components, and records the byte counters as baselines for the *next*
    rate computation (`prev_net_*`, `prev_disk_*` maps and `last_refresh`).
 3. `provider.snapshot()` assembles the structs above into one
@@ -144,14 +178,14 @@ M1.4 removed the dead Docker model surface from the contract:
 - `SystemSnapshot::dockers` field,
 - `SystemDataProvider::docker_info` default method and its root re-export.
 
-Reason: nothing in the ecosystem consumed them. The kernel's sysinfo
-provider always assigned an empty `dockers: vec![]`, and no widget, plugin
-or extension read the field or the method. A repo-wide grep for
-"docker"/"DockerInfo" is now empty inside `api`.
+Reason: nothing in the ecosystem consumed them. The kernel provider always
+assigned an empty `dockers: vec![]`, and no widget, plugin or extension read
+the field or the method. A repo-wide grep for "docker"/"DockerInfo" is now
+empty inside `api`.
 
 The kernel working tree still contains the stale references
-(`dockers: vec![]` in `xtop/src/providers/sysinfo/provider.rs` and the
-`docker_info()` override in `xtop/src/providers/composite.rs`); those are
+(`dockers: vec![]` in the kernel provider and the `docker_info()` override
+in `xtop/src/providers/composite.rs`); those are
 kernel-side removals tracked as M2.4 and will disappear when the kernel
 starts consuming this revision of the contract (see
 [changes.md](changes.md)).

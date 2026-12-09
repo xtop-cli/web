@@ -16,10 +16,10 @@ export const REPOS: Repo[] = [
     role: "kernel",
     kind: "App",
     description: {
-      en: "The application itself: a cross-platform TUI system monitor written in Rust. Single-crate kernel with ratatui rendering, sysinfo providers and the command surface (config, themes, layouts, plugins, widgets, MCP).",
-      es: "La aplicación en sí: un monitor de sistema TUI multiplataforma escrito en Rust. Kernel de un solo crate con renderizado ratatui, providers de sysinfo y la superficie de comandos (config, temas, layouts, plugins, widgets, MCP).",
+      en: "The application itself: a cross-platform TUI system monitor written in Rust. Single-crate kernel with ratatui rendering, sinf providers and the command surface (config, themes, layouts, plugins, widgets, MCP).",
+      es: "La aplicación en sí: un monitor de sistema TUI multiplataforma escrito en Rust. Kernel de un solo crate con renderizado ratatui, providers de sinf y la superficie de comandos (config, temas, layouts, plugins, widgets, MCP).",
     },
-    features: ["ratatui", "sysinfo", "crossterm", "Rust 1.87+"],
+    features: ["ratatui", "sinf", "crossterm", "Rust 1.95+"],
   },
   {
     key: "api",

@@ -149,6 +149,7 @@ relativas al área del widget.
 | `batteries[]` | `name`, `percentage`, `state`, `time_to_full`, `time_to_empty`, `health`, `cycle_count` |
 | `gpus[]` | `name`, `usage`, `temperature`, `memory_total`, `memory_used` |
 | `sys` | `hostname`, `os_version`, `kernel`, `desktop_env`, `shell`, `cpu_model`, `package_power_w` |
+| `details` | datos extendidos de sinf: `memory` (buffers/caché/compartida/slab, PSI, zram, NUMA), `disks[]` (tipo, inodos, salud SMART, particiones), `networks[]` (MAC, wireless), `processes[]` (I/O, prioridad, contexto de seguridad, cgroups, uso TCP, namespaces), `routes[]` y `dns_servers` |
 
 ### Lista de dibujo
 

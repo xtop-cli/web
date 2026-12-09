@@ -188,7 +188,8 @@ Las filas son líneas lógicas únicas (nunca envueltas). Niveles de anchura
 (anchura interna): `>= 60` filas por interfaz con nombre, barra de actividad
 (escalada a la interfaz visible más rápida, coloreada por su dirección
 dominante), velocidades RX y TX en sus roles de dirección, y totales
-acumulados dim; `>= 41` elimina los totales; `>= 26` elimina también la
+acumulados dim (una interfaz wireless añade además su SSID y señal dBm
+cuando la fila tiene sitio); `>= 41` elimina los totales; `>= 26` elimina también la
 barra; por debajo de 26 el widget muestra dos líneas agregadas
 (`RX rate tot bytes` / `TX …`) sobre la selección, truncadas con `…`. Una
 pista dim `+N more` sustituye a la cola cuando la lista de interfaces
@@ -214,7 +215,9 @@ para que no queden filas muertas entre el contenido y el marco.
 | `disks` | `"all"` \| `["/", "/boot"]` | `"all"` | Qué montajes mostrar (coincidencia por `mount_point` exacto). |
 
 Una fila por montaje, nunca envuelta. Las filas anchas (UX9.6) son
-`mount …bar…  NN%  used 50 GB · free 200 GB` — las cantidades usadas Y
+`mount …bar…  NN%  used 50 GB · free 200 GB` — cuando la instantánea lleva
+`SystemDetails::disks`, la etiqueta añade el tipo de disco y el detalle el
+porcentaje de inodos — las cantidades usadas Y
 libres (free = `total_space − used_space`, honesto: el kernel mapea
 `used_space` exactamente así); la cantidad libre se colorea por la rampa de
 medidor de lo usado (mucho espacio libre se lee como good, un disco casi
@@ -256,7 +259,10 @@ arrastra una **chispa braille de la parte libre a lo largo del tiempo**
 derivada honestamente del historial de porcentaje usado del kernel
 (`free = 100 − used` por muestra; el kernel solo registra el porcentaje
 usado). Cada celda de la chispa se colorea por la escasez de la parte libre,
-así que una máquina que se ahoga pinta glifos rojos bajos. La fila available (`AVL`)
+así que una máquina que se ahoga pinta glifos rojos bajos. Cuando
+`SystemDetails::memory` está presente y quedan filas, una línea dim muestra
+la caché de páginas + buffers y la PSI de memoria (avg10), más el número de
+dispositivos zram cuando existen. La fila available (`AVL`)
 se renderiza solo cuando la instantánea puede derivarla
 (`MemoryInfo.available`, total no nulo) — su barra se rellena con la parte
 *available*, coloreada por la misma rampa de medidor invertida

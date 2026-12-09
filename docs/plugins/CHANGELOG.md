@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 - 2026-12-09
+
+- `xtop-wasm-contract`: `Snapshot` gains `details` with the sinf extended
+  memory, disk (SMART/inodes/partitions), network (wireless/MAC), process
+  (I/O/priority/security/cgroups/TCP) and route/DNS data.
+- `xtop-widget-replay`: the kernel snapshot → contract `State` conversion
+  maps the new `SystemDetails` data (guests that ignore it are unaffected).
+
 ## 2026-11-21
 
 - Relicensed Xscriptor-authored material under GPL-3.0-or-later; user

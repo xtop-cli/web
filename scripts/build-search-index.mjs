@@ -4,7 +4,8 @@
  * mirrored doc in both locales:
  *   en → ./docs (canonical, copied from the repos)
  *   es → ./i18n/es/docs (translated)
- * Excludes _*.md. Regenerated automatically before `next build`
+ * Excludes _*.md and the historical changelog/decision-log files
+ * (CHANGELOG.md, changes.md). Regenerated automatically before `next build`
  * (see package.json "prebuild").
  */
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -18,12 +19,18 @@ const LOCALE_ROOTS = {
 };
 const OUT = path.join(root, "lib", "search-data.ts");
 
+function isHistorical(name) {
+  return /^(changelog|changes)\.md$/i.test(name);
+}
+
 function walk(dir, base, out) {
   for (const name of readdirSync(dir)) {
     if (name.startsWith("_") || name.startsWith(".")) continue;
     const full = path.join(dir, name);
     if (statSync(full).isDirectory()) walk(full, base, out);
-    else if (name.endsWith(".md")) out.push(path.relative(base, full).split(path.sep).join("/"));
+    else if (name.endsWith(".md") && !isHistorical(name)) {
+      out.push(path.relative(base, full).split(path.sep).join("/"));
+    }
   }
   return out;
 }

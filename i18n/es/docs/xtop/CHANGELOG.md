@@ -1,5 +1,76 @@
 # Registro de cambios
 
+## [0.1.2] - 2026-12-09
+
+- Movida la composición a `src/bootstrap.rs`: `core` ya no conoce
+  adaptadores concretos; proveedores, plugins, extensiones y efectos se
+  ensamblan en la raíz.
+- Roto el ciclo `core::state` <-> `core::plugins`: los métodos de
+  `PluginManager` reciben `&mut dyn HostState` y las implementaciones de
+  `HostState`/`ExtensionHost` para `AppState` viven en
+  `core/state/{host,extension_host}.rs`.
+- `CompositeProvider::snapshot` rellena `disk_io`, `batteries`, `gpus` y
+  `sys_info` vacíos con los extras.
+- `SinfProvider::try_new()` propaga errores (el bootstrap y la CLI incluidos);
+  `new()` queda para tests. El filtrado y la ordenación de procesos se
+  comparten en `core/state/process_query.rs`.
+- Árbol del provider: `provider/details/`, `provider/system_info.rs` y
+  `provider/snapshot/{gpu,disk_io}.rs`, con ficheros de 100 líneas como
+  máximo. Baterías, respaldo de montaje y GPU se cachean en cadencia lenta;
+  los detalles por CPU se emparejan por `cpu_index`; `SystemDetails.memory`
+  solo se publica con datos significativos y los detalles de proceso solo
+  incluyen procesos realmente detallados. Purgadas features de `windows-sys`.
+- Estado: árbol `core/state/app/{mod,plugins,settings,tick,processes,ui}.rs`;
+  tests de manager y contraste en ficheros aparte. Ayudantes de plataforma
+  de la CLI en `cli/platform/` e instaladores por SO en
+  `commands/update/platform/`; el actualizador pasa el instalador por stdin
+  (sin script temporal) y en Windows devuelve un error de elevación en vez
+  de usar `sudo`.
+- CI y la compuerta de release usan cargo con `--locked` (el `Cargo.lock`
+  versionado es autoritativo) en una matriz ubuntu/macos/windows; el smoke
+  de release ejecuta `status --json`. La auditoría añade
+  `plugins -> state = 0`, adaptadores concretos en `core = 0` y API/`cfg`
+  de sistema operativo fuera de `platform/` = 0, avisa por encima de 250
+  líneas y falla por encima de 500.
+- Widgets, plugins y api divididos en módulos (ficheros de producción de
+  300 líneas como máximo, tests aparte): contrato wasm dividido, límites de
+  payload de guest, sin `Process.environ` en guest, fixture de contrato
+  dorado, guarda de destructuring exhaustivo y modelo de api por módulos.
+- Sustituida la dependencia `sysinfo` del kernel por `sinf` y renombrada el
+  área del provider a `core/providers/sinf` (`SinfProvider`).
+- Governor/temperatura por núcleo/potencia del paquete desde
+  `System::cpu_details()`, GPU desde `sinf::gpu::Gpus`, opciones de montaje
+  desde `Disk::mount_options()`, IPs desde `NetworkData::ip_networks()` y
+  nombres de usuario desde `sinf::user::Users`; las sondas de plataforma
+  quedan como respaldo.
+- Corregidos los tiempos de inicio de proceso (sinf devuelve epoch) y los
+  contadores de red/disco (acumulados `total_*` frente a deltas por
+  refresh), restaurando las tasas reales.
+- Añadido `SystemSnapshot::details` (`SystemDetails`) con memoria extendida
+  (buffers/caché/compartida/slab, PSI, zram, NUMA), disco (tipo, inodos,
+  salud SMART, particiones), red (MAC, SSID/señal wireless) y datos por
+  proceso (I/O, prioridad/nice, afinidad, contexto de seguridad, cgroups,
+  uso TCP, tipo de hilo, ficheros abiertos, namespaces).
+- Nuevos comandos `xtop hardware` y `xtop connections`, secciones
+  `status routes|dns` y JSON extendido en `status`/`processes`.
+- La TUI de memoria, red y almacenamiento muestra caché/PSI, SSID/señal y
+  tipo/inodos cuando están disponibles.
+- Dividido `core/providers/sinf` en un árbol de ficheros pequeños:
+  `provider/` (construcción, refresh, tasas, consultas, snapshot e
+  implementación del trait) y `details/` (común, memoria, discos, uso de
+  disco, redes, procesos), con cada fichero en 100 líneas o menos.
+- Movido el código de terminal específico de cada SO de la TUI a
+  `tui/platform/` (`unix`, `windows`, `fallback`); `tui/terminal.rs` es
+  ahora una fachada libre de `cfg`.
+- Purgadas las sondas de plataforma: sinf cubre los detalles de CPU, las
+  IPs de las interfaces, los hilos, las opciones de montaje en
+  Linux/Windows y los usuarios, así que solo quedan las baterías
+  (Linux/macOS/Windows), el respaldo GPU compartido por nvidia-smi más
+  sysfs en Linux, las opciones de montaje de macOS y el mapeo SID→RID de
+  usuarios en Windows.
+- Reducido el árbol `core/providers/sinf/platform/` a `mod.rs`, `shared/`,
+  `linux/`, `macos/`, `windows/` y `fallback.rs`.
+
 ## [0.1.0] - 2026-09-04
 
 Nota de política de versiones: el ecosistema sigue en una fase temprana —

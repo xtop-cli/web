@@ -22,7 +22,7 @@ closure de render del widget) y de serde (por `AlertThresholds`).
 | trait `HostState` | `host.rs` | vista de solo-lectura-más-acciones del kernel, implementada por el host |
 | `RuntimeConfig` | `host.rs` | vista de tema/layout/intervalo/hostname |
 | `AlertThresholds` | `host.rs` | tipo de contrato serde, ver [data-model.md](data-model.md) |
-| trait `SystemDataProvider` | `provider.rs` | contrato de la fuente de datos (provider sysinfo del kernel, extras de plugins) |
+| trait `SystemDataProvider` | `provider.rs` | contrato de la fuente de datos (provider sinf del kernel, extras de plugins) |
 | `PluginCapability` | `capability.rs` | capacidades declaradas + aplicadas |
 | `PluginError` | `error.rs` | Recoverable / Fatal / UnknownAction |
 | `PluginWidget` | `widget.rs` | registro de widget de plugin (renderiza sobre `&dyn HostState`) |
@@ -195,9 +195,13 @@ mapea a `ExtensionError` al reenviar acciones de plugins a extensiones
 ## `SystemDataProvider`
 
 Fuente de datos de sistema en tiempo real (`provider.rs`). Lo implementan el
-provider sysinfo del kernel y los plugins que aportan métricas extra; el
+provider sinf del kernel y los plugins que aportan métricas extra; el
 kernel fusiona los providers de los plugins en el flujo principal a través de
 su provider composite.
+`SystemSnapshot::details` transporta los datos extendidos de sinf (presión
+de memoria, SMART/inodos de disco, wireless, I/O/seguridad por proceso,
+rutas y DNS); los providers que no pueden recoger un campo lo dejan
+vacío/por defecto.
 
 | Método | Por defecto |
 |---|---|

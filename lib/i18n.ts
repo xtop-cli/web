@@ -176,11 +176,11 @@ const ES: Copy = {
       "terminal",
       ".",
     ],
-    lede: "**xtop** es un monitor de sistema TUI multiplataforma escrito en `Rust`: renderizado con `ratatui`, métricas reales con `sysinfo`, y un kernel fino rodeado de un ecosistema modular — widgets, layouts, plugins, extensiones y efectos. El proyecto vive en la organización `github.com/xtop-cli`.",
+    lede: "**xtop** es un monitor de sistema TUI multiplataforma escrito en `Rust`: renderizado con `ratatui`, métricas reales con `sinf`, y un kernel fino rodeado de un ecosistema modular — widgets, layouts, plugins, extensiones y efectos. El proyecto vive en la organización `github.com/xtop-cli`.",
     ctaInstall: "Instalar",
     ctaDocs: "Documentación",
   },
-  badges: ["Rust 1.87+", "ratatui", "sysinfo", "linux · macOS · windows", "GPL-3.0-or-later"],
+  badges: ["Rust 1.95+", "ratatui", "sinf", "linux · macOS · windows", "GPL-3.0-or-later"],
   stats: [
     { n: 7, suffix: "", label: "repositorios · kernel + 6 áreas" },
     { n: 41, suffix: "", label: "archivos de documentación espejados" },
@@ -336,11 +336,11 @@ const ES: Copy = {
   },
   footer: {
     about:
-      "Monitor de sistema TUI multiplataforma escrito en Rust. Renderizado con ratatui, medido con sysinfo — un kernel fino al centro de un ecosistema modular.",
+      "Monitor de sistema TUI multiplataforma escrito en Rust. Renderizado con ratatui, medido con sinf — un kernel fino al centro de un ecosistema modular.",
     ecosystem: "Ecosistema",
     docs: "Docs",
     resources: "Recursos",
-    license: "© 2026 xtop-cli · GPL-3.0-or-later · Rust 1.87+",
+    license: "© 2026 xtop-cli · GPL-3.0-or-later · Rust 1.95+",
     themeNote: "Oscuro: X · Claro: Madrid — temas de",
     quick: {
       installation: "Instalación",
@@ -382,11 +382,11 @@ const EN: Copy = {
       "terminal",
       ".",
     ],
-    lede: "**xtop** is a cross-platform TUI system monitor written in `Rust`: rendered with `ratatui`, measured with real `sysinfo` metrics, and built as a thin kernel around a modular ecosystem — widgets, layouts, plugins, extensions and effects. The project lives in the `github.com/xtop-cli` organization.",
+    lede: "**xtop** is a cross-platform TUI system monitor written in `Rust`: rendered with `ratatui`, measured with real `sinf` metrics, and built as a thin kernel around a modular ecosystem — widgets, layouts, plugins, extensions and effects. The project lives in the `github.com/xtop-cli` organization.",
     ctaInstall: "Install",
     ctaDocs: "Documentation",
   },
-  badges: ["Rust 1.87+", "ratatui", "sysinfo", "linux · macOS · windows", "GPL-3.0-or-later"],
+  badges: ["Rust 1.95+", "ratatui", "sinf", "linux · macOS · windows", "GPL-3.0-or-later"],
   stats: [
     { n: 7, suffix: "", label: "repositories · kernel + 6 areas" },
     { n: 41, suffix: "", label: "documentation files mirrored" },
@@ -542,11 +542,11 @@ const EN: Copy = {
   },
   footer: {
     about:
-      "Cross-platform TUI system monitor written in Rust. Rendered with ratatui, measured with sysinfo — a thin kernel at the center of a modular ecosystem.",
+      "Cross-platform TUI system monitor written in Rust. Rendered with ratatui, measured with sinf — a thin kernel at the center of a modular ecosystem.",
     ecosystem: "Ecosystem",
     docs: "Docs",
     resources: "Resources",
-    license: "© 2026 xtop-cli · GPL-3.0-or-later · Rust 1.87+",
+    license: "© 2026 xtop-cli · GPL-3.0-or-later · Rust 1.95+",
     themeNote: "Dark: X · Light: Madrid — themes from",
     quick: {
       installation: "Installation",

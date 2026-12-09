@@ -97,7 +97,7 @@ nada de esto está simulado con stubs:
   (`options` en los nodos de widget), no solo desde la configuración global:
   dos instancias del mismo widget en una misma pantalla pueden renderizarse
   distinto.
-- El kernel se guía por providers; los datos vienen del provider de sysinfo y
+- El kernel se guía por providers; los datos vienen del provider de sinf y
   de los plugins, así que las vistas de detalle solo se construyeron donde los
   datos existen de verdad.
 
