@@ -12,9 +12,9 @@
 <p>On Linux you can override the base directory with
 <code>$XDG_CONFIG_HOME</code>.</p>
 
-<p>The base <code>x</code> theme and <code>Dashboard</code> layout are
-written here on first run (or with <code>xtop --gen-config</code>). Every
-other theme or layout is downloaded from the official catalog with
+<p>The base <code>x</code> theme and <code>Base</code> layout are written
+here on first run (or with <code>xtop --gen-config</code>). Every other
+theme or layout is an addon downloaded from the official catalog with
 <code>xtop theme download</code>, <code>xtop layout download</code> or
 <code>xtop config download</code>. Downloads are recorded in
 <code>assets.json</code> with version, author, license and checksum
@@ -44,7 +44,7 @@ metadata.</p>
       <td><code>layout_mode</code></td>
       <td>string</td>
       <td><code>"Dashboard"</code></td>
-      <td>Built-in layout mode. One of <code>Dashboard</code>, <code>Vertical</code>, <code>Horizontal</code>, <code>CpuFocus</code>, <code>MemoryFocus</code>, <code>NetworkFocus</code>, <code>ProcessFocus</code>. Ignored while <code>layout_name</code> names a valid custom layout.</td>
+      <td>Built-in layout mode (an internal responsive arrangement, not an embedded JSONC layout file). One of <code>Dashboard</code>, <code>Vertical</code>, <code>Horizontal</code>, <code>CpuFocus</code>, <code>MemoryFocus</code>, <code>NetworkFocus</code>, <code>ProcessFocus</code>. Ignored while <code>layout_name</code> names a valid custom layout.</td>
     </tr>
     <tr>
       <td><code>layout_name</code></td>
@@ -86,7 +86,7 @@ metadata.</p>
       <td><code>effect</code></td>
       <td>string (optional)</td>
       <td>absent</td>
-      <td>Frame effect applied to every rendered frame: <code>"fade"</code> activates the built-in fade-in (only in builds compiled with the <code>effects</code> feature). Any other value disables effects.</td>
+      <td>Frame effect applied to every rendered frame: the value selects the installed effect addon with that manifest id. An absent or unknown value disables effects.</td>
     </tr>
     <tr>
       <td><code>disabled_plugins</code></td>
@@ -218,12 +218,13 @@ shifted characters (<code>"T"</code>, <code>"F"</code>), modified keys
 <h2 id="style">Style</h2>
 
 <p>The <code>style</code> object controls widget glyphs. Values are the
-ecosystem-wide enums from <code>xtop-widget-api</code>:</p>
+kernel-local render enums (published as <code>xtop-widget-api</code> for
+widget authors):</p>
 
 <ul>
   <li><code>charset</code>: <code>braille</code> (default), <code>dot</code>, <code>block</code>, <code>half_block</code>, <code>bar</code> &mdash; chart markers used by history charts.</li>
   <li><code>borders</code>: <code>native</code> (default, classic single-line frame), <code>rounded</code>, <code>double</code>, <code>plain</code>, <code>ascii</code> (<code>plain</code>/<code>ascii</code> draw a pure ASCII <code>+-|</code> frame).</li>
-  <li><code>pack</code>: widget pack used for every widget without a per-widget override (<code>"default"</code> or <code>"blocks"</code> when compiled with the <code>widget-blocks</code> feature).</li>
+  <li><code>pack</code>: widget pack used for every widget without a per-widget override (<code>"default"</code> is the native <code>base</code> renderer; the base build has no compile-time pack features, and runtime widget addons are referenced by their manifest name).</li>
   <li><code>widgets</code>: map of widget-name overrides, each accepting <code>charset</code>, <code>borders</code> and <code>pack</code>.</li>
 </ul>
 

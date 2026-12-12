@@ -3,7 +3,10 @@
 Cómo implementar un efecto nuevo contra el crate de contrato compartido
 `xtop-effect-api`, que vive en el repositorio `api` y es la única fuente de
 verdad del contrato de efectos (DR-5 en el ROADMAP del ecosistema). La
-implementación de referencia en este repositorio es `xtop-effect-fade`.
+implementación de referencia legacy en tiempo de compilación en este
+repositorio es `xtop-effect-fade`; el kernel estándar no la enlaza. Los addons
+de efecto runtime son procesos `process_json_v1` instalados con
+`xtop effect install` y seleccionados por la clave persistida `effect`.
 
 ## El contrato
 
@@ -25,13 +28,15 @@ pub trait Effect: Send + Sync {
 ```
 
 No hay registro ni tipo de pegamento: un efecto es solo un tipo `Send + Sync`
-que implementa `Effect`. El kernel mantiene los efectos concretos detrás de
-una feature opcional y llama al trait.
+que implementa `Effect`. El kernel no enlaza crates de efecto concretos ni
+tiene una feature `effects`; los addons de efecto runtime usan el protocolo de
+proceso `frame` delimitado por líneas.
 
 ## Contrato de invocación del host
 
-El kernel (`xtop`) es el host. Sus obligaciones, tal como documentan los
-docs del crate `xtop-effect-api`, son:
+Un host que embeba el contrato (`xtop` lo hacía en la ruta legacy en tiempo de
+compilación). Sus obligaciones, tal como documentan los docs del crate
+`xtop-effect-api`, son:
 
 - `Effect::on_frame` se llama en **cada frame renderizado**, después de que
   los widgets y el layout se hayan dibujado en el buffer de ratatui y
@@ -139,6 +144,10 @@ assert_eq!(before.content(), buffer.content());
    semántica visual exacta en los docs del crate.
 4. Añade una entrada de catálogo en `docs/effects.md` y una fila en la tabla
    del README.
+5. Para usarlo con el kernel estándar sin recompilar, empaqueta un addon de
+   efecto `process_json_v1` equivalente (manifiesto más entrypoint) e
+   instálalo con `xtop effect install`; el crate Rust es la referencia en
+   tiempo de compilación, no una dependencia del kernel.
 
 El código de helper compartido pertenece a un crate `effects-lib/` — pero
 solo cuando un segundo efecto comparta realmente código con uno existente. No

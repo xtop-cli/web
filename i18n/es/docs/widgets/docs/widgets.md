@@ -1,5 +1,11 @@
 # Referencia de widgets
 
+> Estado: los dos packs documentados aquí son **packs de referencia en tiempo
+> de compilación** para un host que enlace `xtop-widget-api`. El kernel
+> estándar no enlaza ninguno y solo incluye el renderer nativo `base`; los
+> widgets runtime son addons invitados `wasm_v1` instalados con
+> `xtop widget install`.
+
 Cada widget del pack base es **su propio crate** (`xtop-widget-<name>`), que
 comparte los módulos del motor en `xtop-widget-core` (ver `README.md` para
 la estructura). Ambos packs dibujan dentro de un marco estándar: título,
@@ -444,9 +450,10 @@ con los colores intermedios interpolados por canal entre los colores de rol
 `registry()` registra 11 nombres: `header`, `cpu`, `memory`, `storage`,
 `network`, `processes`, `disk_io`, `battery`, `gpu`, `summary`, `sensors`.
 `header`, `cpu`, `memory`, `storage`, `network`, `processes`, `disk_io`,
-`summary` y `sensors` son los nombres que referencian los diseños por
-defecto del kernel; `battery` y `gpu` no forman parte de ningún diseño por
-defecto y son alcanzables a través del modo de pantalla completa del kernel
+`summary` y `sensors` son los nombres que referencian los layouts por defecto
+distribuidos (assets del catálogo, no embebidos en el kernel); `battery` y
+`gpu` no forman parte de ningún layout por defecto y son alcanzables a través
+del modo de pantalla completa del kernel
 (`FullScreenWidget::Battery/Gpu` mapean a los nombres `"battery"`/`"gpu"`
 en `ui/screen.rs` del kernel). Todos los renderizadores devuelven pronto
 cuando la instantánea es `None` (pre-primer-tick), así que cada widget es
@@ -473,10 +480,11 @@ braille/block/half-block, colores por celda), conservándose la ruta clásica
 ## Pack de bloques (`xtop-widget-blocks`)
 
 Registra `cpu`, `memory`, `processes`, `network`, `storage`, `disk_io`,
-`summary` y `sensors`; cualquier otro nombre vuelve al pack base (contrato
-del kernel, ver `docs/authoring.md`). Actívalo con la feature `widget-blocks`
-del kernel y selecciona el pack por widget o globalmente. El pack de bloques
-consume el mismo motor compartido que los crates de widget
+`summary` y `sensors`; un host que enlace ambos packs puede volver al pack
+base (ver `docs/authoring.md`). El kernel no tiene la feature `widget-blocks`
+ni enlaza ninguno de los dos packs; resuelve addons de widget runtime `wasm_v1`
+por el nombre de su manifiesto. El pack de bloques consume el mismo motor compartido
+que los crates de widget
 (`xtop-widget-core`): los roles de paleta, los analizadores de opciones, la
 resolución de glifos, el motor de gráficos y los helpers de chispa son
 canónicos — el pack conserva su identidad ASCII (rellenos `#`) y su

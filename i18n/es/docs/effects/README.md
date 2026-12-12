@@ -1,11 +1,15 @@
 # xtop effects
 
-Efectos de frame y transiciones para xtop. Cada efecto es un añadido visual
-que se enchufa al pipeline de renderizado del kernel a través del crate de
-contrato compartido `xtop-effect-api` (en el repo `api`): recibe el buffer de
-ratatui totalmente renderizado de un frame más el tiempo transcurrido desde
-que el efecto empezó, y reescribe el buffer en el sitio antes del flush del
-terminal.
+Efectos de frame y transiciones para xtop. Cada efecto implementa el crate
+de contrato compartido `xtop-effect-api` (en el repo `api`): recibe el buffer
+de ratatui totalmente renderizado de un frame más el tiempo transcurrido
+desde que el efecto empezó, y reescribe el buffer en el sitio antes del flush
+del terminal. El kernel estándar no enlaza estos crates: selecciona addons de
+efecto runtime `process_json_v1`, y este repositorio aporta la implementación
+de referencia legacy en tiempo de compilación y el contrato de autoría.
+Instala un addon de efecto runtime con `xtop effect install <path|git-url>` (o
+`--binary <url> --manifest <path|url> [--sha256 <hex>]`); la clave persistida
+`effect` lo selecciona.
 
 ## Estructura del workspace
 
@@ -25,7 +29,7 @@ así que no se crea vacío.
 
 | Crate | Efecto | Id del manifest | Comportamiento |
 |-------|--------|-------------|----------|
-| `xtop-effect-fade` | Fade | `fade` | Funde el frame renderizado desde negro en 500 ms; determinista, cero config |
+| `xtop-effect-fade` | Fade (referencia legacy en tiempo de compilación) | `fade` | Funde el frame renderizado desde negro en 500 ms; determinista, cero config |
 
 ## Documentación
 
@@ -47,14 +51,15 @@ cargo test --workspace
 cargo doc --workspace --no-deps
 ```
 
-Durante el desarrollo activo todos los repos viven lado a lado. La forma
-confirmada de `xtop-effect-api` es una dependencia git flotante
+Durante el desarrollo activo todos los repos viven lado a lado. Los cuatro
+crates de API están publicados en `0.1.1` en crates.io; el manifest
+versionado sigue declarando `xtop-effect-api` como git dependency flotante
 (`{ git = "https://github.com/xtop-cli/api" }`, `[workspace.dependencies]`
-compartido). Para compilar contra el checkout local de `api` en su lugar —
-necesario hasta que se haga push del repo `api` — apunta temporalmente esa
-dependencia a `../api/crates/effect-api` (una ruta relativa a este repo),
-ejecuta los comandos anteriores y restaura después la forma git y borra el
-`Cargo.lock` generado (el repo lo ignora por diseño).
+compartido), así que fijarlo al release publicado sigue siendo una tarea
+pendiente. Para compilar contra el checkout local de `api` en su lugar,
+apunta temporalmente esa dependencia a `../api/crates/effect-api` (una ruta
+relativa a este repo), ejecuta los comandos anteriores y restaura después la
+forma git y borra el `Cargo.lock` generado (el repo lo ignora por diseño).
 
 ## CI local
 

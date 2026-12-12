@@ -6,22 +6,23 @@ abajo.
 
 ## ADR-001 — Hosts de widgets en tiempo de ejecución: WASM opt-in y procesos externos tras un único contrato de lista de dibujo
 
-**Estado.** Aceptada. Implementada en este repo; el kernel consume los dos
-hosts detrás de las features no por defecto `plugin-wasm` y `plugin-external`. No
-sustituye nada; la alternativa diferida (descubrimiento por ABI nativa de
-`xtop-plugin-*` en los directorios de configuración) permanece en el ROADMAP
-del kernel §7.
+**Estado.** Histórica; parcialmente sustituida el 2026-12-11. El kernel
+actual no enlaza ninguno de los dos hosts y no tiene las features
+`plugin-wasm`/`plugin-external`: solo incluye el cliente del helper externo
+`xtop-wasm-host` y lo lanza para addons de widget `wasm_v1`. La alternativa
+diferida (descubrimiento por ABI nativa de `xtop-plugin-*` en los directorios
+de configuración) permanece en el ROADMAP del kernel §7.
 
 ### Contexto
 
-El ecosistema es de tiempo de compilación por diseño: los plugins, los packs de
-widgets, las extensiones y los efectos son features de Cargo más dependencias
-git flotantes, y una compilación normal de `xtop` nunca requiere ningún repo
-hermano. Por tanto, el código de widgets de terceros necesita editar el
+En el momento de la decisión, el ecosistema era de tiempo de compilación por
+diseño: los plugins, los packs de widgets, las extensiones y los efectos eran
+features de Cargo más dependencias git flotantes, y una compilación normal de
+`xtop` nunca requería ningún repo hermano. Por tanto, el código de widgets de terceros necesita editar el
 `Cargo.toml` del kernel y recompilar — un listón aceptable para el trabajo
 propio, un muro infranqueable para autores de widgets en otros lenguajes.
 
-Restricciones vigentes:
+Restricciones en vigor entonces:
 
 - Kernel de un solo crate; ratatui `0.30.2`; `rust-version = "1.87"`; edition
   2021; sin tokio/clap/chrono.
@@ -54,16 +55,17 @@ de ejecución.
 
 Se adopta la alternativa 5.
 
-- Dos features del kernel **opcionales y no por defecto**: `plugin-wasm`
-  (wasmi 2, en proceso) y `plugin-external` (un proceso auxiliar por widget,
-  JSON delimitado por líneas por stdin/stdout). La compilación por defecto no
-  cambia.
-- Ambos hosts se registran por la ruta normal de plugins
+- En el momento de la decisión: dos features del kernel opcionales y no por
+  defecto, `plugin-wasm` (wasmi 2, en proceso) y `plugin-external` (un proceso
+  auxiliar por widget, JSON delimitado por líneas por stdin/stdout). Ambas se
+  eliminaron después; el kernel actual solo lanza el helper externo
+  `xtop-wasm-host`.
+- Ambos hosts se registraban por la ruta normal de plugins
   (`xtop_plugin_api::Plugin` / `PluginWidget`), así que los widgets en tiempo de
-  ejecución tienen precedencia sobre cualquier pack compilado y se referencian
-  por nombre en los layouts. Descubrimiento: `<config dir>/wasm/*.wasm` y
-  `<config dir>/external/*.json`, anulables con `XTOP_WASM_DIR` /
-  `XTOP_EXTERNAL_DIR`; ante nombres duplicados gana la primera ruta por orden
+  ejecución tienen precedencia sobre el pack interno y se referencian por
+  nombre en los layouts. Descubrimiento histórico: `<config dir>/wasm/*.wasm`
+  y `<config dir>/external/*.json`, anulables con `XTOP_WASM_DIR` /
+  `XTOP_EXTERNAL_DIR`; ante nombres duplicados ganaba la primera ruta por orden
   lexicográfico.
 - Contrato compartido en `xtop-wasm-contract` (`Manifest`, `State`, operaciones
   de `DrawList`: block/text/gauge/bar/sparkline/chart, ABI `"1"`); reproducción
@@ -81,9 +83,9 @@ Se adopta la alternativa 5.
   proceso **no** está en sandbox (documentado).
 - Límite del payload por tick: `max_processes` (por defecto 50, acotado a
   1–4096), orden descendente por CPU antes del truncado.
-- Distribución: los hosts viven en este repo; el kernel los consume como
-  dependencias git (`xtop-cli/plugins`), así que un checkout limpio del kernel
-  compila sin repos hermanos.
+- Distribución: los hosts viven en este repo. El kernel actual no los consume
+  como dependencias; descubre el binario `xtop-wasm-host` en tiempo de
+  ejecución mediante `XTOP_WASM_HOST`, junto a `xtop` o en `PATH`.
 
 ### Consecuencias
 
@@ -113,9 +115,8 @@ Se adopta la alternativa 5.
 - Mantenimiento: dos protocolos más la ABI v1 que versionar, una política de
   nombres duplicados, recarga en caliente solo para WASM; el contrato de dibujo
   se convierte en una superficie de compatibilidad.
-- Operaciones: descubrimiento en el directorio de configuración, anulaciones por
-  variables de entorno, y `--all-features` ahora arrastra wasmi y lanzamiento
-  de procesos (los docs de instalación lo indican).
-- Release: el kernel consume ambos hosts como dependencias git
-  (`https://github.com/xtop-cli/plugins`); no hay ventana de deps de path que
-  revertir.
+- Operaciones: descubrimiento en el directorio de configuración y anulaciones
+  por variables de entorno. Históricamente `--all-features` arrastraba wasmi y
+  lanzamiento de procesos; el kernel actual no tiene features de ecosistema.
+- Release: el kernel ya no consume ninguno de los dos hosts como dependencia
+  Cargo; descubre el helper externo `xtop-wasm-host` en tiempo de ejecución.

@@ -18,8 +18,8 @@ Se sincroniza automáticamente con las Issues de GitHub.
 
 - [x] Gestor de layouts dinámico que soporta varios modos (Dashboard, Vertical, Process Focus) (#9)
 - [x] Implementar 13 esquemas de color integrados (`x`, `madrid`, `tokio`, etc.) (#10)
-      (hoy se distribuyen 12 ficheros de tema, todos incrustados y sembrados; los docs
-      cuentan 12. Ver docs/colors.md para la referencia de paletas.)
+      (hoy se distribuyen 12 ficheros de tema; solo el tema base `x` está embebido,
+      el resto son assets del catálogo. Ver docs/colors.md para la referencia de paletas.)
 - [x] Cambio instantáneo de tema y layout en tiempo de ejecución (#11)
 - [x] Diseño adaptativo para terminales estrechas (#12)
 
@@ -74,26 +74,26 @@ Se sincroniza automáticamente con las Issues de GitHub.
 
 ## Fase 8: Refactor del kernel <!-- phase:refactor -->
 
-Línea base hecha: kernel de crate único (src/ por áreas: config, theme,
-state, plugins, providers, ui, commands); hosts de plugins y extensiones sobre
-los contratos de api; samurai y la extensión mcp viven en sus propios repos.
+Línea base hecha: paquete único (librería + binario) con áreas `core`,
+`cli` y `tui`; los autores externos usan los contratos de API publicados y los
+addons runtime se instalan en la raíz de configuración.
 Aquí solo se lista el trabajo de refactor pendiente (la logística de git se
 gestiona fuera de este roadmap).
 
 ### R2 - Pasada de calidad de código
 
-- [x] Auditoría de comentarios doc de módulos en todo src/ (#40) — los siete módulos (#45)
-      de nivel superior declarados en src/main.rs (commands, config, plugins, providers,
-      state, theme, ui) llevan todos docs `//!` concisos que describen su área.
+- [x] Auditoría de comentarios doc de módulos en todo src/ (#40) — las áreas (#45)
+      de nivel superior `cli`, `core` y `tui` declaradas en src/lib.rs, y sus
+      módulos, llevan todos docs `//!` concisos que describen su área.
 - [x] cfg(target_os) solo dentro de los árboles platform/ (#41) — aplicado por (#46)
       scripts/audit.sh (0 ocurrencias fuera de platform/).
 - [ ] Revisión de re-exportaciones comodín y de higiene de pub (#42) — quedan 22 (#47)
       re-exportaciones `pub use ...::*` comodín (umbral de audit.sh: 30); la revisión
       sigue abierta.
-- [x] Dividir commands/plugins.rs en módulos list/install/scaffold (#43)
+- [x] Dividir src/cli/commands/plugins/ en módulos list/install/scaffold (#43)
 - [x] key_event_to_str a un módulo de entrada compartido si se reutiliza en otro sitio (#44) — (#48)
-      un único punto de uso (commands/run.rs), así que no se necesita módulo compartido.
-- [x] ui/share/error.rs solo cuando aparezca manejo real de errores de UI (sin módulos (#49)
+      movido junto a `handle_key` a tui/input.rs como parte del refactor core/cli/tui.
+- [x] tui/error.rs solo cuando aparezca manejo real de errores de UI (sin módulos (#49)
       vacíos) (#45) — no se creó a propósito; documentado en la lista diferida del
       ROADMAP raíz.
 - [x] Los widgets se subdividen internamente cuando superan un módulo (#46) — (#50)
@@ -107,7 +107,7 @@ gestiona fuera de este roadmap).
       marcadores TODO/FIXME/XXX/HACK = 0, `pub use ...::*` comodín <= 30,
       LOC por área de nivel superior <= 2400, árbol de plugins muerto pre-monocrate ausente
       (su ruta vive solo dentro del script de auditoría como la propia guarda),
-      `miami` incrustado en las semillas de temas (12 temas en total). El grafo de
+      la única semilla de tema base (`x`) y el `catalog.json` raíz. El grafo de
       dependencias/ciclos de módulos y la detección de pub sin usar NO están
       implementados por el script (ver la nota diferida abajo).
 

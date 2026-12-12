@@ -8,8 +8,11 @@ detección de amenazas sobre la tabla de procesos y renderiza un pequeño
 widget TUI.
 
 El plugin es una librería que implementa el trait `Plugin` de
-[`xtop-plugin-api`](https://github.com/xtop-cli/api); el kernel lo aloja a
-través de un feature flag y no distribuye un binario propio.
+[`xtop-plugin-api`](https://github.com/xtop-cli/api). Es un componente
+**legacy en tiempo de compilación**: un host que lo enlace lo aloja, y no
+distribuye un binario propio. El kernel estándar no enlaza este crate; los
+addons de plugin runtime son procesos `process_json_v1` instalados con
+`xtop plugin install`.
 
 ## Funcionalidades
 
@@ -31,8 +34,8 @@ través de un feature flag y no distribuye un binario propio.
 
 Este crate es la única fuente de verdad (DR-6) para:
 
-- `PLUGIN_ID` — el id del plugin alojado (`"samurai"`), usado por el kernel
-  y por la extensión MCP para `execute_plugin`.
+- `PLUGIN_ID` — el id del plugin (`"samurai"`), usado por un host que cargue
+  el plugin y por la extensión MCP para `execute_plugin`.
 - `actions::*` — los 12 nombres de acción que entiende `execute()`:
   `SYSTEM_SUMMARY`, `PROCESSES_TOP`, `PROCESSES_SEARCH`, `PROCESS_INFO`,
   `PROCESS_KILL`, `PROCESS_ALERTS`, `THRESHOLD_SET`, `THRESHOLD_GET`,
@@ -102,9 +105,11 @@ reglas y sus umbrales exactos están documentadas en
 
 ## Widget TUI
 
-El plugin registra un widget llamado `samurai` (igual a `PLUGIN_ID`). Para
-verlo, habilita el plugin (necesita la capacidad `RenderWidgets`) y añade
-`"samurai"` a un layout:
+El plugin registra un widget llamado `samurai` (igual a `PLUGIN_ID`). En un
+host que embeba el crate, habilita el plugin (necesita la capacidad
+`RenderWidgets`) y añade `"samurai"` a un layout. El kernel estándar no carga
+este widget en tiempo de compilación; los widgets runtime son addons WASM
+instalados con `xtop widget install`:
 
 ```jsonc
 {
@@ -123,9 +128,11 @@ verlo, habilita el plugin (necesita la capacidad `RenderWidgets`) y añade
 ## Integración con MCP
 
 El propio Samurai **no incluye un servidor MCP integrado**. El acceso a las
-herramientas para IA lo proporciona el crate `xtop-extension-mcp` del
-[repositorio de extensiones](https://github.com/xtop-cli/extensions), que el
-kernel lanza con `xtop mcp`. Depende de este crate en tiempo de compilación,
+herramientas para IA lo proporciona el crate legacy standalone
+`xtop-extension-mcp` del
+[repositorio de extensiones](https://github.com/xtop-cli/extensions). Ese
+servidor no lo aloja el kernel estándar, que ya no expone `xtop mcp`; las
+extensiones runtime ejecutan acciones `process_json_v1`. Depende de este crate en tiempo de compilación,
 dirige el plugin con `execute_plugin(PLUGIN_ID, action, params)` y deriva
 sus 12 herramientas de las constantes `actions::*`; consulta
 `docs/mcp-protocol.md` en ese repositorio para el mapeo del protocolo

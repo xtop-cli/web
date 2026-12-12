@@ -8,7 +8,7 @@
 ![Platform](https://img.shields.io/badge/platform-linux%20%7C%20macos%20%7C%20windows-lightgrey)
 ![ratatui](https://img.shields.io/badge/built%20with-ratatui-red)
 
-*A cross-platform TUI system monitor written in Rust. Uses ratatui for the terminal interface and sinf for real-time system metrics.*
+*A cross-platform TUI system monitor written in Rust. Uses ratatui for the terminal interface and sinf 0.1.1 for real-time system metrics.*
 
 <p align="center">
   <a href="https://xtop-cli.github.io/web/img/previews/preview1.webp">
@@ -46,12 +46,16 @@
   <li>Battery monitoring (real probes on Linux, macOS and Windows)</li>
   <li>GPU monitoring through <code>sinf</code>, with Linux sysfs and <code>nvidia-smi</code> fallbacks</li>
   <li>Hardware inventory: BIOS/board/chassis, RAM modules, PCI/USB devices, sensors and displays</li>
-  <li>12 color themes, with the base theme embedded and the rest installable from the official catalog</li>
-  <li>Layout modes and Detail presets, with Dashboard embedded and the rest installable from the official catalog</li>
+  <li>Minimal base build: a native sinf-backed <code>base</code> widget, one embedded layout (<code>Base</code>) and the embedded <code>x</code> theme; plugins, effects, widgets, extra layouts and themes are runtime addons</li>
+  <li>12 color themes, with <code>x</code> embedded and the other eleven installable from the official catalog</li>
+  <li>Layout modes and Detail presets as addons, with the native <code>Base</code> layout embedded and the rest installable from the official catalog</li>
   <li>Full-screen mode for any widget</li>
   <li>Configurable alert thresholds</li>
   <li>Persistent configuration</li>
-  <li>Runtime widgets: sandboxed WASM modules or helper processes (Lua, Python, ...) via the opt-in <code>plugin-wasm</code> / <code>plugin-external</code> features</li>
+  <li>Native base view: the <code>base</code> widget draws header, CPU, memory/swap, network, disks and top processes directly from sinf data, with no widget pack compiled in</li>
+  <li>Runtime widgets: widget addons ship sandboxed WASM modules served by the external <code>xtop-wasm-host</code> helper (wasmi fuel and memory limits stay outside the kernel); plugin and effect addons run as helper processes</li>
+  <li>Runtime addons: install source or precompiled code under <code>~/.config/xtop/{plugin,effect,widget,layout,theme,extension}</code> with <code>xtop addon install</code> or the typed <code>xtop plugin|effect|widget|extension install</code> groups; typed installs verify the manifest kind before staging. Plugin, effect and extension addons run as processes, and widget addons run as sandboxed WASM modules through <code>xtop-wasm-host</code></li>
+  <li>Discoverable addon actions: manifests declare an optional <code>actions</code> list; <code>xtop addon inspect</code>, <code>actions</code> and <code>run</code> expose them, and the clickable TUI command bar runs plugin/extension actions, applies effects live and previews widgets</li>
   <li>Self-update through the detected installation medium: <code>xtop update</code></li>
   <li>Headless CLI monitoring: <code>status</code> (full or per-section, including routes/DNS), <code>processes</code>, <code>watch</code>, <code>hardware</code>, <code>connections</code>, <code>info</code> and <code>doctor</code> with JSON output</li>
   <li>Theme and layout management from the CLI (<code>xtop theme</code>, <code>xtop layout</code>, <code>--change-theme</code>, <code>--gen-config</code>), followed live by running instances</li>
@@ -114,7 +118,7 @@
 
 <h2 id="quick-install">Quick Install</h2>
 
-<p>Prebuilt binaries are published for Linux (x86_64 glibc/musl and aarch64 glibc), macOS (x86_64 and aarch64) and Windows (x86_64). No Rust toolchain is required.</p>
+<p>Prebuilt binaries are published for Linux (x86_64 glibc/musl and aarch64 glibc), macOS (x86_64 and aarch64) and Windows (x86_64). No Rust toolchain is required. The kernel crate is published on crates.io as <code>xtop-cli</code> <code>0.1.2</code> (branch <code>release/v0.1.2</code>, 2026-12-11); <code>release/v0.1.1</code> is its historical base.</p>
 
 <h3>Linux / macOS (prebuilt)</h3>
 
@@ -136,7 +140,20 @@
 
 <pre><code>irm https://raw.githubusercontent.com/xtop-cli/xtop/main/install.ps1 | iex</code></pre>
 
-<p>macOS from source: <code>cargo install --git https://github.com/xtop-cli/xtop --all-features</code>.</p>
+<p>macOS from source: <code>cargo install xtop-cli</code> (or <code>cargo install --git https://github.com/xtop-cli/xtop</code>) includes the native base and the runtime process-addon host. WASM widget addons need the external <code>xtop-wasm-host</code> helper built from the plugins repository; without it those widgets are skipped and the base keeps working. Plugins, effects, widgets and extensions are installed as runtime addons with the typed <code>xtop plugin|effect|widget|extension</code> groups.</p>
+
+<p>The kernel is self-contained: it has no <code>xtop-*</code> crate
+dependencies and does not link <code>wasmi</code>. The data model, render
+contract and addon JSON protocol are internal copies under
+<code>src/core/</code>. The published <code>xtop-plugin-api</code>,
+<code>xtop-widget-api</code>, <code>xtop-effect-api</code> and
+<code>xtop-extension-api</code> <code>0.1.1</code> crates remain the public
+contracts for external authors; the kernel does not consume them. WASM
+widgets are served by the external <code>xtop-wasm-host</code> helper from the
+plugins repository, discovered through <code>XTOP_WASM_HOST</code>, next to
+<code>xtop</code>, or on <code>PATH</code>. <code>default = []</code>, and the
+manifest has no ecosystem implementation crate, <code>[patch]</code> section
+or git dependency.</p>
 
 <h3>Build from Source</h3>
 
@@ -163,6 +180,7 @@ cargo run --release</code></pre>
     <tr><td><kbd>l</kbd></td><td>Next layout mode</td></tr>
     <tr><td><kbd>f</kbd> / <kbd>F</kbd></td><td>Toggle / cycle full-screen</td></tr>
     <tr><td><kbd>/</kbd> / <kbd>ctrl+p</kbd></td><td>Open the command bar</td></tr>
+    <tr><td>Click</td><td>Open the command bar; click rows to run/select</td></tr>
     <tr><td><kbd>ctrl+f</kbd></td><td>Filter processes</td></tr>
   </tbody>
 </table>

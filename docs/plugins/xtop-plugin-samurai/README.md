@@ -7,8 +7,11 @@ heuristic threat-detection rules over the process table, and renders a small
 TUI widget.
 
 The plugin is a library implementing the `Plugin` trait from
-[`xtop-plugin-api`](https://github.com/xtop-cli/api) — the kernel hosts it
-via a feature flag; it does not ship a binary of its own.
+[`xtop-plugin-api`](https://github.com/xtop-cli/api). It is a **legacy
+compile-time** component: a host that links it hosts it, and it does not ship
+a binary of its own. The standard kernel does not link this crate; runtime
+plugin addons are `process_json_v1` processes installed with
+`xtop plugin install`.
 
 ## Features
 
@@ -28,8 +31,8 @@ via a feature flag; it does not ship a binary of its own.
 
 This crate is the single source of truth (DR-6) for:
 
-- `PLUGIN_ID` — the hosted plugin id (`"samurai"`), used by the kernel and
-  by the MCP extension for `execute_plugin`.
+- `PLUGIN_ID` — the hosted plugin id (`"samurai"`), used by a compile-time
+  host build and by the MCP extension for `execute_plugin`.
 - `actions::*` — the 12 action names understood by `execute()`:
   `SYSTEM_SUMMARY`, `PROCESSES_TOP`, `PROCESSES_SEARCH`, `PROCESS_INFO`,
   `PROCESS_KILL`, `PROCESS_ALERTS`, `THRESHOLD_SET`, `THRESHOLD_GET`,
@@ -76,7 +79,7 @@ processes.top("5,filter=nginx")                    # top 5 processes named nginx
 
 ## Heuristic analysis
 
-The analyzer runs **every 5th tick** (the kernel ticks about once per
+The analyzer runs **every 5th tick** (the host ticks about once per
 second, so roughly every 5 seconds) and keeps up to **50 alerts** per run
 across **10 rules**. The rules and their exact thresholds are documented in
 [docs/rules.md](../../docs/rules.md); summary:
@@ -95,9 +98,11 @@ across **10 rules**. The rules and their exact thresholds are documented in
 
 ## TUI widget
 
-The plugin registers a widget named `samurai` (equal to `PLUGIN_ID`). To see
-it, enable the plugin (it needs the `RenderWidgets` capability) and add
-`"samurai"` to a layout:
+In a host that embeds the crate, the plugin registers a widget named
+`samurai` (equal to `PLUGIN_ID`). To see it, enable the plugin (it needs the
+`RenderWidgets` capability) and add `"samurai"` to a layout. The standard
+kernel does not load this compile-time widget; runtime widgets are WASM
+addons installed with `xtop widget install`.
 
 ```jsonc
 {
@@ -116,11 +121,14 @@ it, enable the plugin (it needs the `RenderWidgets` capability) and add
 ## MCP integration
 
 Samurai itself has **no built-in MCP server**. AI tool access is provided by
-the `xtop-extension-mcp` crate in the [extensions repo](https://github.com/xtop-cli/extensions),
-which the kernel launches with `xtop mcp`. It depends on this crate at
-compile time, drives the plugin with `execute_plugin(PLUGIN_ID, action,
-params)` and derives its 12 tools from the `actions::*` constants — see
-`docs/mcp-protocol.md` in that repo for the wire mapping.
+the legacy standalone `xtop-extension-mcp` crate in the
+[extensions repo](https://github.com/xtop-cli/extensions). That server is not
+hosted by the standard kernel, which no longer exposes `xtop mcp`; runtime
+extension addons execute `process_json_v1` actions instead. The MCP crate
+depends on this crate at compile time, drives the plugin with
+`execute_plugin(PLUGIN_ID, action, params)` and derives its 12 tools from the
+`actions::*` constants — see `docs/mcp-protocol.md` in that repo for the wire
+mapping.
 
 ## Documentation
 

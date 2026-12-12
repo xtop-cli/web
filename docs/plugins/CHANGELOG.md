@@ -7,6 +7,26 @@
   (I/O/priority/security/cgroups/TCP) and route/DNS data.
 - `xtop-widget-replay`: the kernel snapshot → contract `State` conversion
   maps the new `SystemDetails` data (guests that ignore it are unaffected).
+- Privacy: removed `Process.environ` from the guest-facing contract and the
+  replay conversion. Environment variables are no longer serialized into
+  guest `State`; old payloads that still carry the field deserialize fine
+  (serde ignores unknown fields). The kernel `xtop-plugin-api` model is
+  unchanged.
+- Security: `xtop-plugin-wasm` caps `host.log` payloads at 1 MiB and
+  manifest/draw-list results at 8 MiB, and validates guest `(ptr, len)`
+  ranges against linear memory before reading or writing.
+  `xtop-plugin-external` caps request lines at 16 MiB and response lines at
+  8 MiB (oversized lines are discarded and reported).
+- Internal: split `xtop-wasm-contract`, `xtop-widget-replay`,
+  `xtop-plugin-external`, `xtop-plugin-wasm`, `xtop-plugin-samurai` and
+  `xtop-extension-mcp` into focused modules; all public paths are preserved
+  through re-exports.
+- Tests: added a golden `State`/`Snapshot` wire fixture
+  (`xtop-wasm-contract/tests/fixtures/contract-v1.json`), a compile-time
+  exhaustiveness guard over `xtop-plugin-api`'s `SystemSnapshot`/
+  `SystemDetails`, and adversarial WASM/external payload-cap tests.
+- Docs: `docs/wasm-widgets.md` and `docs/external-widgets.md` document the
+  payload caps, the `Process.environ` removal and the module layout.
 
 ## 2026-11-21
 

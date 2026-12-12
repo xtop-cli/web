@@ -1,8 +1,9 @@
 # xtop api
 
-Crates de API compartidos para el ecosistema xtop. El kernel, los plugins,
-los widgets, los efectos y las extensiones dependen todos de estos crates —
-definen los contratos entre el núcleo y cada punto de extensión.
+Crates de API compartidos para el ecosistema xtop. Son los contratos
+orientados a autores para plugins, widgets, efectos y extensiones; el kernel
+`xtop` es autocontenido y ya no los consume, mantiene copias internas del
+mismo modelo, contrato de render y protocolo de addons.
 
 ## Workspace
 
@@ -27,7 +28,7 @@ crates/
 
 Guías detalladas y ancladas al código en [`docs/`](docs/):
 
-- [`docs/architecture.md`](docs/architecture.md) — estructura del workspace, grafo de dependencias entre crates, propiedad de DR-1..DR-5, consumo del ecosistema (deps git, patrón temporal de path-dep)
+- [`docs/architecture.md`](docs/architecture.md) — estructura del workspace, grafo de dependencias entre crates, propiedad de DR-1..DR-5, consumo del ecosistema y patrón temporal de path-dep
 - [`docs/data-model.md`](docs/data-model.md) — cada struct de `model::*`, qué rellena el provider del kernel, ciclo de vida de la instantánea, la eliminación de Docker, el contrato serde de `AlertThresholds`
 - [`docs/plugin-contract.md`](docs/plugin-contract.md) — `Plugin`, `PluginManifest`, aplicación de capacidades de `PluginContext`, `HostState`, `PluginError`, `SystemDataProvider`, autoría de plugins paso a paso
 - [`docs/widget-contract.md`](docs/widget-contract.md) — `WidgetState`, `WidgetRenderer`/`WidgetRegistration`, enums de glifos + helpers canónicos, reglas de los packs
@@ -35,23 +36,31 @@ Guías detalladas y ancladas al código en [`docs/`](docs/):
 - [`docs/effect-contract.md`](docs/effect-contract.md) — `Effect`/`EffectManifest` y el contrato del host
 - [`docs/changes.md`](docs/changes.md) — registro de decisiones (DR-1..DR-7, D1..D8) y cambios incompatibles para consumidores
 
-## Consumo
+## Publicación y consumo
 
-Los crates **aún no están publicados** en crates.io. Los consumen los repos
-hermanos como dependencias git (`git = "https://github.com/xtop-cli/api"`,
-actualmente flotantes) desde:
+Los cuatro contratos orientados a autores `0.1.1` están publicados en
+crates.io: `xtop-plugin-api`, `xtop-widget-api`, `xtop-effect-api` y
+`xtop-extension-api`. El kernel `xtop` no enlaza ninguno; mantiene copias
+internas bajo `xtop/src/core/{plugin_contract,render,addons/contract}`. No hay
+crate `xtop-addon-api` que publicar, y el protocolo runtime de addons no forma
+parte de este workspace. El paquete del kernel `xtop-cli 0.1.2` (rama
+`release/v0.1.2`) está publicado en crates.io (2026-12-11);
+`release/v0.1.1` es su base histórica. El kernel sigue siendo autocontenido:
+no enlaza ninguno de estos cuatro crates.
 
-- kernel `xtop` (github.com/xtop-cli/xtop)
-- repo `widgets` (github.com/xtop-cli/widgets) — packs de widgets en vivo
-  consumidos por el kernel
-- repo `plugins` (github.com/xtop-cli/plugins)
-- repo `layouts` (github.com/xtop-cli/layouts)
-- repo `effects` (github.com/xtop-cli/effects) — en vivo, con crates
-  `xtop-effect-*` planificados
-- repo `extensions` (github.com/xtop-cli/extensions)
+Consumidores:
 
-El plan de publicación (crates.io + tags, y después fijar a los consumidores
-a la revisión etiquetada) se sigue en el ROADMAP del workspace, §6.
+- `widgets` y `plugins`: usan `xtop-plugin-api`/`xtop-widget-api` `0.1.1`
+  desde crates.io;
+- `extensions`: usa `xtop-extension-api` `0.1.1` desde crates.io;
+- `effects`: hoy consume `xtop-effect-api` mediante una git dependency
+  flotante; el crate publicado `0.1.1` está disponible para fijarlo;
+- `layouts`: sin dependencia de api; el kernel posee el modelo y el loader de
+  layouts.
+
+```toml
+xtop-plugin-api = "0.1.1"
+```
 
 ## CI local
 

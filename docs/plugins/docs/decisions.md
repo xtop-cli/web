@@ -5,11 +5,11 @@ this repo's code and in the kernel sources referenced below.
 
 ## ADR-001 — Runtime widget hosts: opt-in WASM and external processes behind one draw-list contract
 
-**Status.** Accepted. Implemented in this repo; the kernel consumes the two
-hosts behind the non-default features `plugin-wasm` and
-`plugin-external`. Supersedes nothing; the deferred alternative (native
-ABI discovery of `xtop-plugin-*` in config dirs) stays in the kernel
-ROADMAP §7.
+**Status.** Historical; partly superseded on 2026-12-11. The current kernel
+links neither host and has no `plugin-wasm`/`plugin-external` features: it
+ships only the external `xtop-wasm-host` client and spawns the helper for
+`wasm_v1` widget addons. The deferred alternative (native ABI discovery of
+`xtop-plugin-*` in config dirs) stays in the kernel ROADMAP §7.
 
 ### Context
 
@@ -51,13 +51,15 @@ without forcing every user to pay for a runtime engine.
 
 Adopt alternative 5.
 
-- Two **optional, non-default** kernel features: `plugin-wasm` (wasmi 2,
-  in-process) and `plugin-external` (one helper process per widget,
-  line-delimited JSON over stdin/stdout). The default build is unchanged.
-- Both hosts register through the normal plugin path
+- At the time of the decision: two optional, non-default kernel features,
+  `plugin-wasm` (wasmi 2, in-process) and `plugin-external` (one helper
+  process per widget, line-delimited JSON over stdin/stdout). Both were
+  later removed; the current kernel spawns only the external
+  `xtop-wasm-host` helper.
+- Both hosts registered through the normal plugin path
   (`xtop_plugin_api::Plugin` / `PluginWidget`), so runtime widgets take
-  precedence over every compiled-in pack and are referenced by name in
-  layouts. Discovery: `<config dir>/wasm/*.wasm` and
+  precedence over the internal pack table and are referenced by name in
+  layouts. Historical discovery: `<config dir>/wasm/*.wasm` and
   `<config dir>/external/*.json`, overridable with `XTOP_WASM_DIR` /
   `XTOP_EXTERNAL_DIR`; on duplicate names the first sorted path wins.
 - Shared contract in `xtop-wasm-contract` (`Manifest`, `State`, `DrawList`
@@ -74,9 +76,9 @@ Adopt alternative 5.
   process is **not** sandboxed (documented).
 - Per-tick payload bound: `max_processes` (default 50, clamped 1–4096),
   CPU-descending sort before truncation.
-- Distribution: the hosts live in this repo; the kernel consumes them as git
-  dependencies (`xtop-cli/plugins`), so a clean kernel checkout builds
-  without sibling repos.
+- Distribution: the hosts live in this repo. The current kernel does not
+  consume them as dependencies; it discovers the external `xtop-wasm-host`
+  binary at runtime through `XTOP_WASM_HOST`, next to `xtop`, or on `PATH`.
 
 ### Consequences
 
@@ -104,8 +106,9 @@ Adopt alternative 5.
 - Maintenance: two protocols plus ABI v1 to version, a duplicate-name
   policy, hot reload only for WASM; the draw contract becomes a
   compatibility surface.
-- Operations: config-dir discovery, env overrides, and `--all-features`
-  now pulls wasmi and process spawning (installation docs say so).
-- Release: the kernel consumes both hosts as git dependencies
-  (`https://github.com/xtop-cli/plugins`); there is no path-dependency window
-  to revert.
+- Operations: config-dir discovery, env overrides, and the historical
+  `--all-features` build pulled wasmi and process spawning. The current
+  kernel has no ecosystem features.
+- Release: the kernel no longer consumes either host as a Cargo dependency;
+  it discovers the external `xtop-wasm-host` binary at runtime through
+  `XTOP_WASM_HOST`, next to `xtop`, or on `PATH`.

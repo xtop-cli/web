@@ -7,7 +7,8 @@
 <h2 id="headless-cli">Headless CLI</h2>
 
 <ul>
-  <li><code>xtop status</code> prints a one-shot system snapshot; <code>--json</code> emits a stable schema.</li>
+  <li><code>xtop status</code> prints a one-shot system snapshot, including disk I/O; <code>--json</code> emits a stable schema.</li>
+  <li><code>xtop status &lt;section&gt;</code> gives a quick focused answer: <code>cpu</code>, <code>memory</code>/<code>ram</code>, <code>swap</code>, <code>load</code>, <code>uptime</code>, <code>disks</code>, <code>disk-io</code>, <code>network</code>, <code>battery</code> or <code>gpu</code>.</li>
   <li><code>xtop processes</code> prints a sortable, filterable process list with optional JSON output.</li>
   <li><code>xtop watch</code> repeats the snapshot at a configurable interval and can emit JSON Lines.</li>
   <li><code>xtop info</code> and <code>xtop doctor</code> report build features, paths, assets and local prerequisites without starting the TUI.</li>
@@ -74,7 +75,7 @@
 <h3 id="battery">Battery</h3>
 
 <ul>
-  <li>Battery charge level gauges: real data on Linux (<code>/sys/class/power_supply</code>), macOS (<code>pmset</code>) and Windows (<code>GetSystemPowerStatus</code>, aggregate battery). Hosts without a battery show the honest empty state.</li>
+  <li>Battery charge level gauges: real data on Linux (<code>/sys/class/power_supply</code>), macOS (<code>pmset</code>) and Windows (<code>GetSystemPowerStatus</code>, aggregate battery). Machines without a battery show the honest empty state.</li>
 </ul>
 
 <hr>
@@ -94,7 +95,7 @@
 <h2 id="layouts">Layouts</h2>
 
 <ul>
-  <li>Layout modes and presets: the primary <code>Dashboard</code> layout is embedded; the other mode layouts and the <code>Detail Dashboard</code>, <code>Detail Network</code> and <code>Detail Processes</code> presets are catalog assets installed with <code>xtop layout download &lt;name&gt;</code>.</li>
+  <li>Layout modes and presets: the native <code>Base</code> layout is embedded; the mode layouts (including <code>Dashboard</code>) and the <code>Detail Dashboard</code>, <code>Detail Network</code> and <code>Detail Processes</code> presets are catalog assets installed with <code>xtop layout download &lt;name&gt;</code>.</li>
   <li>Custom layouts defined as JSONC files with a recursive split/widget tree; every widget instance can carry an <code>options</code> object (CPU basis, cores, ifaces, ...) driven by the layout file.</li>
   <li>Full-screen mode for any widget toggled with <kbd>f</kbd>.</li>
   <li>Responsive design that adapts to terminal width and height automatically.</li>
@@ -124,8 +125,8 @@
 <h2 id="extensibility">Extensibility</h2>
 
 <ul>
-  <li>Plugins, widget packs, extensions and effects are compile-time (Cargo features + git dependencies); a plain build needs none of them.</li>
-  <li>Runtime widgets (opt-in <code>plugin-wasm</code> and <code>plugin-external</code> features) load widgets that are not compiled into the kernel: sandboxed <code>.wasm</code> modules (wasmi, fuel and memory limits) or one helper process per widget in any language over line-delimited JSON. They register through the plugin path, keep precedence over packs, and are referenced in layouts by name — see <a href="customization.md#runtime-widgets">customization.md</a>.</li>
+  <li>Plugins, runtime widgets, extensions and effects are addons installed with the typed <code>xtop plugin|widget|extension|effect install</code> groups; the base build links none of their implementation crates.</li>
+  <li>Runtime widgets are addons, not compiled-in packs: the external <code>xtop-wasm-host</code> helper runs widget addons as sandboxed <code>.wasm</code> modules (wasmi, fuel and memory limits), while plugin and effect addons run as line-delimited JSON helper processes. The kernel does not link wasmi; it discovers the helper through <code>XTOP_WASM_HOST</code>, next to <code>xtop</code>, or on <code>PATH</code>, and skips WASM widgets when it is missing. Runtime widgets register through the plugin path, keep precedence over the internal renderer, and are referenced in layouts by name — see <a href="customization.md#runtime-widgets">customization.md</a>.</li>
   <li>External themers can switch the active theme with <code>xtop --change-theme &lt;theme&gt;</code>; running instances follow the persisted change within one tick.</li>
 </ul>
 

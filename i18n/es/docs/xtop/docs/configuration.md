@@ -12,6 +12,13 @@ junto a las carpetas <code>themes/</code> y <code>layouts/</code>:</p>
 <p>En Linux puedes cambiar el directorio base con
 <code>$XDG_CONFIG_HOME</code>.</p>
 
+<p>El tema base <code>x</code> y el layout <code>Base</code> se escriben aquí
+en el primer arranque (o con <code>xtop --gen-config</code>). Cualquier otro
+tema o layout es un addon descargado del catálogo oficial con
+<code>xtop theme download</code>, <code>xtop layout download</code> o
+<code>xtop config download</code>. Las descargas se registran en
+<code>assets.json</code> con metadatos de versión, autor, licencia y checksum.</p>
+
 <hr>
 
 <h2 id="keys">Claves</h2>
@@ -36,7 +43,7 @@ junto a las carpetas <code>themes/</code> y <code>layouts/</code>:</p>
       <td><code>layout_mode</code></td>
       <td>string</td>
       <td><code>"Dashboard"</code></td>
-      <td>Modo de layout integrado. Uno de <code>Dashboard</code>, <code>Vertical</code>, <code>Horizontal</code>, <code>CpuFocus</code>, <code>MemoryFocus</code>, <code>NetworkFocus</code>, <code>ProcessFocus</code>. Se ignora mientras <code>layout_name</code> nombre un layout personalizado válido.</td>
+      <td>Modo de layout solicitado; su fichero es un asset del catálogo (solo <code>Base</code> está embebido). Uno de <code>Dashboard</code>, <code>Vertical</code>, <code>Horizontal</code>, <code>CpuFocus</code>, <code>MemoryFocus</code>, <code>NetworkFocus</code>, <code>ProcessFocus</code>. Se ignora mientras <code>layout_name</code> nombre un layout válido.</td>
     </tr>
     <tr>
       <td><code>layout_name</code></td>
@@ -78,7 +85,13 @@ junto a las carpetas <code>themes/</code> y <code>layouts/</code>:</p>
       <td><code>effect</code></td>
       <td>string (opcional)</td>
       <td>ausente</td>
-      <td>Efecto de frame aplicado a cada frame renderizado: <code>"fade"</code> activa el fundido de entrada integrado (solo en compilaciones hechas con la feature <code>effects</code>). Cualquier otro valor desactiva los efectos.</td>
+      <td>Efecto de frame aplicado a cada frame renderizado: el valor selecciona el addon de efecto instalado con ese id de manifiesto. Un valor ausente o desconocido desactiva los efectos.</td>
+    </tr>
+    <tr>
+      <td><code>disabled_plugins</code></td>
+      <td>array</td>
+      <td><code>[]</code></td>
+      <td>Ids de plugin desactivados desde la barra de comandos; se restauran al arrancar.</td>
     </tr>
   </tbody>
 </table>
@@ -104,8 +117,8 @@ junto a las carpetas <code>themes/</code> y <code>layouts/</code>:</p>
     "next_layout": ["l"],
     "toggle_fullscreen": ["f"],
     "cycle_fullscreen": ["F"],
-    "search": ["/"],
-    "command_palette": ["ctrl+p", "ctrl+P"],
+    "search": ["ctrl+f"],
+    "command_palette": ["ctrl+p", "ctrl+P", "/"],
     "cancel": ["escape"],
     "kill_process": ["k"],
     "process_up": ["up"],
@@ -117,11 +130,15 @@ junto a las carpetas <code>themes/</code> y <code>layouts/</code>:</p>
     "borders": "native",
     "pack": null,
     "widgets": {}
-  }
+  },
+  "disabled_plugins": []
 }</code></pre>
 
 <p>Las claves desconocidas y las claves opcionales ausentes se ignoran; un
-fichero que no se pueda analizar cae a los valores por defecto de arriba.</p>
+fichero que no se pueda analizar cae a los valores por defecto de arriba. Las
+configuraciones existentes que enlazan <code>/</code> con <code>search</code>
+se migran en memoria a <code>command_palette</code> al cargar; el siguiente
+guardado persiste el nuevo enlace.</p>
 
 <hr>
 
@@ -186,8 +203,8 @@ caracteres en mayúscula (<code>"T"</code>, <code>"F"</code>), teclas con modifi
     <tr><td><code>next_layout</code></td><td><code>["l"]</code></td><td>Siguiente layout</td></tr>
     <tr><td><code>toggle_fullscreen</code></td><td><code>["f"]</code></td><td>Alternar la vista de pantalla completa</td></tr>
     <tr><td><code>cycle_fullscreen</code></td><td><code>["F"]</code></td><td>Recorrer el widget en pantalla completa</td></tr>
-    <tr><td><code>search</code></td><td><code>["/"]</code></td><td>Iniciar la búsqueda de procesos</td></tr>
-    <tr><td><code>command_palette</code></td><td><code>["ctrl+p", "ctrl+P"]</code></td><td>Abrir la paleta de comandos (ctrl+p también funciona como respaldo fijo en el código)</td></tr>
+    <tr><td><code>search</code></td><td><code>["ctrl+f"]</code></td><td>Iniciar la búsqueda de procesos</td></tr>
+    <tr><td><code>command_palette</code></td><td><code>["ctrl+p", "ctrl+P", "/"]</code></td><td>Abrir la barra de comandos (ctrl+p y / también funcionan como respaldos fijos)</td></tr>
     <tr><td><code>cancel</code></td><td><code>["escape"]</code></td><td>Cancelar la búsqueda / cerrar superposiciones</td></tr>
     <tr><td><code>kill_process</code></td><td><code>["k"]</code></td><td>Terminar el proceso seleccionado (comprobación de seguridad de mismo usuario)</td></tr>
     <tr><td><code>process_up</code></td><td><code>["up"]</code></td><td>Mover la selección de procesos hacia arriba</td></tr>
@@ -201,12 +218,13 @@ caracteres en mayúscula (<code>"T"</code>, <code>"F"</code>), teclas con modifi
 <h2 id="style">Estilo</h2>
 
 <p>El objeto <code>style</code> controla los glifos de los widgets. Los valores son
-los enums comunes del ecosistema de <code>xtop-widget-api</code>:</p>
+los enums locales de render del kernel (publicados como
+<code>xtop-widget-api</code> para autores de widgets):</p>
 
 <ul>
   <li><code>charset</code>: <code>braille</code> (por defecto), <code>dot</code>, <code>block</code>, <code>half_block</code>, <code>bar</code> &mdash; marcadores de gráfico usados por los gráficos históricos.</li>
   <li><code>borders</code>: <code>native</code> (por defecto, marco clásico de una línea), <code>rounded</code>, <code>double</code>, <code>plain</code>, <code>ascii</code> (<code>plain</code>/<code>ascii</code> dibujan un marco ASCII puro <code>+-|</code>).</li>
-  <li><code>pack</code>: pack de widgets usado para cada widget sin anulación por widget (<code>"default"</code> o <code>"blocks"</code> cuando se compila con la feature <code>widget-blocks</code>).</li>
+  <li><code>pack</code>: pack de widgets usado para cada widget sin anulación por widget (<code>"default"</code> es el renderer nativo <code>base</code>; la compilación base no tiene features de packs y los addons runtime se referencian por el nombre de su manifiesto).</li>
   <li><code>widgets</code>: mapa de anulaciones por nombre de widget, cada una acepta <code>charset</code>, <code>borders</code> y <code>pack</code>.</li>
 </ul>
 

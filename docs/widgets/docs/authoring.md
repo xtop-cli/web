@@ -1,12 +1,16 @@
 # Authoring a widget crate
 
-A widget is a **crate**: it renders against the read-only
+A widget pack is a **crate**: it renders against the read-only
 [`xtop-widget-api`](https://github.com/xtop-cli/api) contract and exposes a
-single `render` entry point. The kernel shows a widget when a pack
-registers it by name; this repo ships two packs — the base pack
-`xtop-widgets` (this workspace root, an *aggregator* of the per-widget
-crates) and the ASCII pack `xtop-widget-blocks` (a sibling of the
-per-widget crates). Community packs live in `custom/` (see its README).
+single `render` entry point. A host shows a widget when a pack registers it
+by name; this repo ships two source packs — `xtop-widgets` (this workspace
+root, an *aggregator* of the per-widget crates) and the ASCII pack
+`xtop-widget-blocks` (a sibling of the per-widget crates). The standard
+kernel links neither; it ships only the native `base` renderer and loads
+`wasm_v1` runtime widget addons by manifest name. The packs here are
+compile-time reference sources for a host that embeds `xtop-widget-api`
+(legacy embedding path), not installable kernel addons. Community packs live
+in `custom/` (see its README).
 
 ## Repository layout
 
@@ -20,33 +24,32 @@ xtop-cli/widgets/
   … (11 crates)                      state: &dyn WidgetState, area: Rect)`
   src/                           xtop-widgets — the aggregator pack: depends
                                  on the 11 widget crates and builds the
-                                 registry (name -> renderer) the kernel uses
+                                 reference registry (name -> renderer)
   xtop-widget-blocks/            the alternate ASCII pack (monolithic crate)
   custom/                        community packs (see custom/README.md)
   docs/                          this guide + the widget reference
 ```
 
-## The unit a user designs and installs: a crate
+## The unit a pack author designs: a crate
 
-The installable, designable unit of a widget is its crate folder
-`xtop-widget-<name>/`. To design your own widget:
+The designable unit of a compile-time widget pack is its crate folder
+`xtop-widget-<name>/`. To design your own widget for a host that links
+packs:
 
 1. Copy an existing widget crate (`cp -r xtop-widget-processes
-   xtop-widget-mycpu`) or scaffold one (the kernel's `widget scaffold`
-   command emits the same shape).
+   xtop-widget-mycpu`).
 2. Rename the package in `Cargo.toml` and keep the contract dependencies:
    `xtop-widget-api` + `xtop-plugin-api` (model types) + `xtop-widget-core`
-   (shared engine) + `ratatui`; version stays `0.1.0` (version policy:
-   everything early, no bumps).
+   (shared engine) + `ratatui`; use the workspace version (`0.1.2`).
 3. Implement `pub fn render(f: &mut Frame, state: &dyn WidgetState,
    area: Rect)` in `src/lib.rs` — draw your view inside `area`, guarded for
    tiny rects, using `xtop-widget-core` for the frame, colors and charts.
-4. Register the crate under a widget name. Built-in crates are registered
-   by the aggregator (`xtop-widgets::registry`, `src/lib.rs`); community
-   crates are added as workspace members and wired into the kernel the
-   same way packs are (see "Pack selection semantics" below) — the kernel
-   resolves `(pack, name)` at render time, so a designed crate replaces a
-   built-in widget by name with no layout change.
+4. Register the crate under a widget name in the hosting pack
+   (`xtop-widgets::registry`, `src/lib.rs`); community crates are added as
+   workspace members and registered there. The standard kernel does not link
+   the pack; a crate written this way runs there only after being rewritten
+   against the WASM guest contract (see "Installing a runtime widget"
+   below).
 
 The widget's own tests live in its `#[cfg(test)] mod tests` (next to the
 code) and use the shared test double from `xtop-widget-core`'s `testkit`
@@ -89,11 +92,11 @@ pub fn registry() -> HashMap<&'static str, WidgetRenderer> {
 }
 ```
 
-A pack registers only the names it draws. Names it does not provide fall
-back to the base pack (see pack selection below), so `xtop-widget-blocks`
-registers `cpu`, `memory`, `processes`, `network`, `storage`, `disk_io`,
-`summary` and `sensors` in its ASCII look while every other name keeps the
-base rendering.
+A pack registers only the names it draws. In a host that links both packs,
+names it does not provide can fall back to the base pack (see pack selection
+below). `xtop-widget-blocks` registers `cpu`, `memory`, `processes`,
+`network`, `storage`, `disk_io`, `summary` and `sensors` in its ASCII look,
+while every other name keeps the base rendering.
 
 ## What `WidgetState` offers
 
@@ -189,42 +192,43 @@ let dim = to_color(state.theme_palette()[8]);    // processes zebra rows
 
 Gauge colors pick palette indices from `state.alerts()` thresholds via
 `xtop_widget_core::util::gauge_gradient`. Indices are semantic *roles*
-(DR-UX3): the role table lives in `xtop-widget-core/src/util.rs` (0 bg, 1
+(DR-UX3): the role table lives in `xtop-widget-core/src/util/` (0 bg, 1
 alert, 2 good, 3 warn, 4 read/download, 5 write/upload, 6 accent, 7 fg, 8
 dim, 9–15 multi-series ramp) and `docs/widgets.md` restates it. Packs may use
 the same numbers but must not invent undocumented slots.
 
-## Pack selection semantics (kernel contract)
+## Pack selection semantics (current kernel)
 
 The kernel engine resolves `(pack, name)` at render time, as implemented in
 `xtop/src/tui/layout/engine.rs`:
 
-- Packs are compiled into the kernel binary in a precedence-ordered list
-  starting with the built-in `default` pack (`xtop_widgets::registry`);
-  additional packs (e.g. `blocks`) are compiled behind kernel Cargo
-  features.
-- For every widget name the engine asks the style configuration which pack
-  provides it: a per-widget override
-  (`style.widgets.<name>.pack`) wins over the global
-  `style.pack`; when no pack is chosen, the name resolves against the
-  `default` pack.
-- If the chosen pack does not register that name (or the pack name is
-  unknown), the engine falls back to the `default` pack.
-- Plugin widgets (rendered over the plugin `HostState` view) are checked
-  first and take precedence over every pack.
+- The internal pack table contains only the native `base` renderer; there
+  are no compile-time pack features.
+- Runtime widget addons register through the plugin widget path and are
+  referenced by their manifest name; they take precedence over the pack
+  table.
+- `style.pack` and `style.widgets.<name>.pack` select a pack name; in the
+  base build only `base` resolves.
+- A missing name renders an empty area and warns once per name.
 
-So a pack that wants to replace the built-in `cpu` registers a renderer under
-`"cpu"`, the user selects the pack, and any name the pack does not provide
-keeps its base rendering.
+## Installing a runtime widget
 
-## Installing a designed crate (UX9.2 kernel flow)
+A `xtop-widget-api` pack crate is not a runtime addon: the `wasm_v1` guest
+ABI is the `xtop-wasm-contract` / `xtop-wasm-guest` surface from the plugins
+repository. To run a widget in the standard kernel:
 
-The kernel's `widget` command mirrors the plugin commands:
+1. Write a WASM guest against `xtop-wasm-guest` and compile it for
+   `wasm32-unknown-unknown` (see the plugins repo `docs/wasm-widgets.md`).
+2. Provide a `manifest.json` with `kind = widget` and
+   `protocol = wasm_v1`, plus the `.wasm` entrypoint.
+3. Install it with `xtop widget install <path|git-url>` (a root
+   `Cargo.toml` builds with `cargo build --release --target
+   wasm32-unknown-unknown`) or
+   `--binary <url> --manifest <path|url> [--sha256 <hex>]`.
+4. `xtop widget list` lists installed widget addons; `xtop widget remove
+   <id>` removes one. WASM widgets need the external `xtop-wasm-host`
+   helper (discovered through `XTOP_WASM_HOST`, next to `xtop`, or on
+   `PATH`).
 
-- `widget scaffold <name>` emits a single-widget crate template (the shape
-  of this repo's `xtop-widget-<name>` crates: manifest with the four
-  contract deps + `src/lib.rs` with `render` + a test using the testkit).
-- `widget list` shows the built-in crates and their registration names.
-- `widget install <path>` adds the crate to the manifest and to the pack
-  table, so `xtop` renders the widget under its registered name from the
-  next launch — layouts select it exactly like a built-in widget.
+The kernel never edits its own `Cargo.toml`, pack table or source, and it
+does not have a compile-time `widget install` or `widget scaffold` path.

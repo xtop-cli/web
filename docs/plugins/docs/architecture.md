@@ -6,13 +6,21 @@ rules over the process table, exposes everything through a JSON action API,
 and renders one TUI widget. It never depends on the kernel — only on the
 contract crate.
 
+**Status: legacy compile-time.** The standard kernel does not link this
+library and does not load Rust plugin crates. Its runtime plugin path is a
+`process_json_v1` addon installed with `xtop plugin install`; this crate
+remains the reference implementation for hosts that embed the contract.
+
 The canonical id and action names are exported constants
 (`PLUGIN_ID`, `actions::*`) and are the single source for `xtop-extension-mcp`'s
 tool table (DR-6).
 
 ## Lifecycle
 
-The kernel hosts the plugin through `xtop-plugin-api`:
+A host that links the crate (the legacy compile-time path) can load the
+plugin through its internal copy of the `xtop-plugin-api` contract. The
+standard kernel does not link this crate; its plugin behavior is installed
+as a runtime `process_json_v1` addon:
 
 | Hook | Behavior |
 |---|---|
@@ -64,15 +72,38 @@ Process JSON entries carry: `pid`, `name`, `cpu`, `mem_bytes`, `state`,
 The plugin registers one plugin widget named `samurai` (the same
 `PLUGIN_ID`). It renders a bordered panel with the Samurai title and two
 lines of agent status. For the widget to appear the plugin must be enabled
-(host feature + `RenderWidgets` capability) and a layout must reference a
-widget named `samurai`; the kernel renders plugin widgets ahead of the
-built-in pack widgets.
+(and declare the `RenderWidgets` capability) and a layout must reference a
+widget named `samurai`; a host that loads the plugin renders plugin widgets
+ahead of its internal renderers.
+
+## Runtime widget host: `xtop-wasm-host`
+
+`xtop-plugin-wasm` also builds the external `xtop-wasm-host` binary. It is
+the helper the kernel uses for `wasm_v1` widget addons; the kernel does not
+link this crate or wasmi.
+
+- **Build**: `cargo build --release -p xtop-plugin-wasm` produces
+  `target/release/xtop-wasm-host`.
+- **Install**: copy the binary next to `xtop` or into a directory on `PATH`.
+  `XTOP_WASM_HOST` overrides the path. The kernel checks that environment
+  variable, then the directory of the running `xtop` binary, then `PATH`.
+  When no helper is found, it logs one warning and skips WASM widgets.
+- **Use**: the kernel runs `xtop-wasm-host <module.wasm>` per widget and
+  talks line-delimited JSON over stdin/stdout. Requests are `manifest`,
+  `render` (with a `State`) and `shutdown`; responses are `manifest`,
+  `draw` (with the draw-list ops) and `log`. The wire types are
+  `xtop-wasm-contract`; the sandbox (fuel, memory cap, `host.log` import,
+  clipping, hot reload) lives inside the helper.
+
+See [wasm-widgets.md](wasm-widgets.md) for the guest ABI, state/draw-list
+shapes and operational details.
 
 ## Relationship to xtop-extension-mcp
 
 The MCP server **no longer lives in this repo** — it is `xtop-extension-mcp`
-in the [extensions repo](https://github.com/xtop-cli/extensions), launched
-by the kernel as `xtop mcp`. The extension:
+in the [extensions repo](https://github.com/xtop-cli/extensions). The kernel
+no longer hosts server-style extensions or exposes an `xtop mcp` command;
+the extension is standalone. It:
 
 - depends on this crate at compile time and uses `PLUGIN_ID` for
   `execute_plugin(PLUGIN_ID, …)`;

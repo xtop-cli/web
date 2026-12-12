@@ -48,7 +48,7 @@ the current platform, verify the release <code>SHA256SUMS</code> and, when
 <p>Pin a version, choose a prefix or install system-wide:</p>
 
 <pre><code># Specific version
-curl -fsSL https://raw.githubusercontent.com/xtop-cli/xtop/main/install-prebuilt.sh | bash -s -- --version 0.1.1
+curl -fsSL https://raw.githubusercontent.com/xtop-cli/xtop/main/install-prebuilt.sh | bash -s -- --version 0.1.2
 
 # User prefix (default: ~/.local; binary in ~/.local/bin)
 bash install-prebuilt.sh --prefix "$HOME/.local" --yes
@@ -76,7 +76,7 @@ the line to add to the shell profile.</p>
 user <code>PATH</code> unless <code>-NoPath</code> is given.</p>
 
 <pre><code># Specific version
-.\install-prebuilt.ps1 -Version 0.1.1
+.\install-prebuilt.ps1 -Version 0.1.2
 
 # Custom binary directory
 .\install-prebuilt.ps1 -BinDir C:\tools\bin
@@ -112,11 +112,14 @@ Manual verification:</p>
 
 <pre><code>cosign verify-blob \
   --bundle SHA256SUMS.bundle \
-  --certificate-identity "https://github.com/xtop-cli/xtop/.github/workflows/release.yml@refs/tags/v0.1.1" \
+  --certificate-identity "https://github.com/xtop-cli/xtop/.github/workflows/release.yml@refs/tags/v0.1.2" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
   SHA256SUMS
 sha256sum -c SHA256SUMS
 </code></pre>
+
+<p>The examples use <code>0.1.2</code>, the latest published release. Replace
+the tag with the release you are verifying.</p>
 
 <hr>
 
@@ -138,6 +141,20 @@ plus <code>LICENSE</code>, <code>README.md</code> and
 
 <h2 id="build-from-source">Install from Source</h2>
 
+<h3>crates.io</h3>
+
+<p>The kernel is published on crates.io as <code>xtop-cli</code>
+<code>0.1.2</code> (branch <code>release/v0.1.2</code>, 2026-12-11);
+<code>release/v0.1.1</code> is its historical base. The installed binary is
+<code>xtop</code>:</p>
+
+<pre><code>cargo install xtop-cli</code></pre>
+
+<p>The build includes the native <code>base</code> widget, the embedded
+<code>Base</code> layout and <code>x</code> theme, and the runtime
+process-addon host. WASM widget addons need the external
+<code>xtop-wasm-host</code> helper from the plugins repository.</p>
+
 <h3>Linux</h3>
 
 <p>The source installer detects the distribution and package manager, installs
@@ -153,7 +170,7 @@ the repository, builds in release mode and installs the binary to
 # Install only dependencies (Rust, build tools)
 ./install.sh --install-deps
 
-# Install with the runtime widget hosts enabled
+# Accepted for compatibility; WASM widget addons use the external helper
 ./install.sh --with-runtime-widgets
 
 # Show help
@@ -170,12 +187,15 @@ the repository, builds in release mode and installs the binary to
 
 <h3>macOS and other platforms</h3>
 
-<pre><code>cargo install --git https://github.com/xtop-cli/xtop --all-features</code></pre>
+<pre><code>cargo install xtop-cli
+# or: cargo install --git https://github.com/xtop-cli/xtop</code></pre>
 
 <p>The binary lands in <code>~/.cargo/bin</code>; make sure it is on your
-PATH. <code>--all-features</code> enables the Samurai plugin, the MCP
-extension, the blocks widget pack, the effects module and the two runtime
-widget hosts (sandboxed WASM and external processes).</p>
+PATH. The build includes the native base and the runtime process-addon host;
+it does not embed a WASM engine. WASM widget addons are served by the external
+<code>xtop-wasm-host</code> helper built from the plugins repository. Plugins,
+effects, widgets and extensions are installed as runtime addons with
+<code>xtop plugin|effect|widget|extension install</code>.</p>
 
 <h3>From a clone</h3>
 

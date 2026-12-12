@@ -1,5 +1,9 @@
 # Registro de cambios
 
+> Nota: este changelog es un registro histórico. Las entradas describen el
+> estado de cada momento, incluidas features de kernel y hosts que ya no se
+> enlazan. El estado vigente está en el README y en `docs/wasm-widgets.md`.
+
 ## 0.1.1 - 2026-12-09
 
 - `xtop-wasm-contract`: `Snapshot` gana `details` con los datos extendidos

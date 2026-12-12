@@ -29,7 +29,7 @@
       <li><a href="#layout-notes">Notas</a></li>
     </ul>
   </li>
-  <li><a href="#widget-packs">Packs de widgets</a></li>
+  <li><a href="#widget-packs">Widget Addons (packs runtime)</a></li>
   <li><a href="#runtime-widgets">Widgets en tiempo de ejecución (WASM / procesos externos)</a></li>
 </ul>
 
@@ -48,8 +48,9 @@ layouts):</p>
 %APPDATA%\xtop\themes\                       (Windows)
 </code></pre>
 
-<p>El directorio y los ficheros de tema incluidos se crean automáticamente en el
-primer arranque; no hace falta copiar nada a mano.</p>
+<p>El directorio y el fichero del tema base <code>x.jsonc</code> se crean
+automáticamente en el primer arranque. Instala los demás temas con
+<code>xtop theme download &lt;name&gt;</code>.</p>
 
 <h3 id="theme-format">Formato</h3>
 
@@ -205,18 +206,17 @@ tema: las ranuras 9–15 deben distinguirse entre sí y de las ranuras 1–8.</p
 
 <h3 id="starter-themes">Temas iniciales</h3>
 
-<p>xtop incluye <strong>12 temas</strong>. La paleta <code>x</code> (fondo casi
-negro, acentos púrpura-rosa) está compilada en el binario como respaldo de
-arranque; las 12 definiciones — incluida <code>x</code> y <code>miami</code> —
-están incrustadas en el binario como plantillas de siembra. El primer arranque
-las escribe en el directorio de temas de arriba, de modo que cada tema incluido
-está disponible sin copiar nada.</p>
+<p>xtop define <strong>12 temas</strong>. La paleta <code>x</code> (fondo casi
+negro, acentos púrpura-rosa) está embebida en el binario como respaldo de
+arranque y tema base. Los otros temas son assets del catálogo: instálalos con
+<code>xtop theme download &lt;name&gt;</code> (o todos a la vez con
+<code>xtop theme download --all</code>). Los metadatos de descarga (versión,
+autor, licencia y checksum) se registran en <code>assets.json</code> junto a
+<code>config.json</code>.</p>
 
-<p>Si quieres restaurarlos más tarde, cópialos desde el repositorio:</p>
-
-<pre><code>cp -r assets/themes/* ~/.config/xtop/themes/   # Linux
-# macOS: ~/Library/Application Support/xtop/themes/
-</code></pre>
+<p>Para restaurar explícitamente el fichero del tema base, ejecuta
+<code>xtop --gen-config</code>. Las fuentes JSONC también viven en el
+repositorio bajo <code>assets/themes/</code>.</p>
 
 <p><strong>Temas disponibles:</strong> <code>x</code>, <code>berlin</code>, <code>bogota</code>,
 <code>helsinki</code>, <code>lahabana</code>, <code>london</code>, <code>madrid</code>,
@@ -229,7 +229,7 @@ está disponible sin copiar nada.</p>
 
 <ol>
   <li>La paleta <code>x</code> compilada (respaldo de arranque, índice 0).</li>
-  <li>Los temas del directorio de temas (sembrados en el primer arranque) cargan
+  <li>Los temas del directorio de temas (base, descargados y de usuario) cargan
       encima; un fichero que reutilice el nombre <code>x</code> anula la paleta
       compilada en su sitio.</li>
   <li>Si un tema personalizado tiene el mismo nombre que uno incluido, lo <strong>reemplaza</strong>;
@@ -402,30 +402,36 @@ está disponible sin copiar nada.</p>
 
 <h3 id="starter-layouts">Layouts iniciales</h3>
 
-<p>Los 10 layouts integrados se distribuyen en el crate <code>xtop-layout</code>
-(<code>github.com/xtop-cli/layouts</code>, carpeta <code>layouts/default/</code>) y quedan incrustados en el
-binario. Al arrancar, sus fuentes JSONC se copian al directorio de layouts de
-la plataforma (ver <a href="#layout-location">Ubicación</a>) como plantillas editables. Los layouts de la comunidad
-viven en <code>layouts/custom/</code> del mismo repo;
-instala uno con <code>xtop layout install &lt;name&gt;</code> (o copia el fichero al
-directorio de layouts de tu plataforma). Valida un fichero local con <code>xtop layout check &lt;file&gt;</code>.</p>
+<p>Solo el layout nativo <code>Base</code> (un único widget <code>base</code>
+dibujado con datos sinf) está embebido en el binario. Los demás layouts por
+defecto, incluido <code>Dashboard</code>, y los layouts de la comunidad son
+assets del catálogo bajo <code>github.com/xtop-cli/layouts</code>. Instálalos con
+<code>xtop layout download &lt;name&gt;</code> (o <code>xtop config download
+--all</code>); aterrizan en el directorio de layouts de la plataforma (ver
+<a href="#layout-location">Ubicación</a>) con metadatos de versión, autor y
+licencia. <code>xtop layout install &lt;name&gt;</code> es un alias de
+<code>download</code>. Valida un fichero local con <code>xtop layout check
+&lt;file&gt;</code>.</p>
 
-<p>Un fichero de layout cuyo <code>name</code> coincida con un layout integrado <strong>lo anula</strong> (p. ej.
-edita <code>dashboard.jsonc</code> para personalizar el Dashboard). Los ficheros con nombres nuevos
-aparecen como layouts extra.</p>
+<p>Un fichero de layout cuyo <code>name</code> coincida con un layout instalado <strong>lo anula</strong>
+(p. ej. edita <code>base.jsonc</code> para personalizar el layout Base embebido). Los ficheros con
+nombres nuevos aparecen como layouts extra.</p>
 
-<p><strong>Layouts de modo:</strong> <code>dashboard</code>, <code>vertical</code>, <code>horizontal</code>, <code>cpu_focus</code>, <code>memory_focus</code>, <code>network_focus</code>, <code>process_focus</code> — estos siete se corresponden con los modos de layout.</p>
+<p><strong>Layouts de modo:</strong> <code>dashboard</code>, <code>vertical</code>, <code>horizontal</code>, <code>cpu_focus</code>, <code>memory_focus</code>, <code>network_focus</code>, <code>process_focus</code> — estos siete son layouts addon que se corresponden con los modos de layout.</p>
+
+<p><strong>Addon opt-in:</strong> <code>process_tree</code> (<code>Process Tree</code>) renderiza el widget de procesos como árbol padre/hijo con conectores <code>└─</code>/<code>├─</code>. No es un valor por defecto y se instala con <code>xtop layout download process_tree</code>.</p>
 
 <p><strong>Extras de preset:</strong> <code>detail_dashboard</code>, <code>detail_network</code>, <code>detail_processes</code> — layouts centrados en el detalle añadidos después de los modos (no son modos en sí; se seleccionan por nombre). Ejercitan las opciones de visualización por widget (base de CPU en <code>processes</code>, <code>cores</code>/<code>show_freq</code> en <code>cpu</code>, <code>ifaces</code> en <code>network</code>); consulta la sección de opciones por widget más abajo.</p>
 
 <h3 id="cycling-order">Orden de ciclo</h3>
 
 <ol>
-  <li>Layouts de modo (Dashboard → Vertical → Horizontal → CPU Focus → Memory Focus → Network Focus → Process Focus)</li>
+  <li>El layout nativo <code>Base</code> embebido</li>
+  <li>Layouts de modo instalados (Dashboard → Vertical → Horizontal → CPU Focus → Memory Focus → Network Focus → Process Focus)</li>
   <li>Extras de preset (<code>Detail Dashboard</code> → <code>Detail Network</code> → <code>Detail Processes</code>)</li>
   <li>Cualquier layout personalizado del directorio de layouts de la plataforma con un nombre nuevo (orden del sistema de ficheros)</li>
   <li>Los ficheros personalizados que reutilizan un <code>name</code> integrado lo anulan en su sitio (sin duplicados)</li>
-  <li>Vuelve al Dashboard</li>
+  <li>Vuelve a Base</li>
 </ol>
 
 <p>Pulsa <kbd>l</kbd> para avanzar por todos los layouts disponibles.</p>
@@ -436,7 +442,7 @@ aparecen como layouts extra.</p>
   <li>Si un nombre de widget de tu layout no coincide con ningún widget disponible, esa área se omite y xtop imprime una advertencia única en stderr (<code>xtop: layout '&lt;layout&gt;' references unknown widget '&lt;name&gt;'</code>).</li>
   <li>Las divisiones anidadas pueden ser arbitrariamente profundas, pero el anidamiento muy profundo puede desbordar terminales pequeñas.</li>
   <li>La terminal debe tener al menos 40×8 para que cualquier layout se renderice; las terminales más pequeñas muestran una advertencia.</li>
-  <li>Las terminales muy pequeñas (menos de 60×14) caen a un layout mínimo fijo en el código (medidores de CPU + Memoria + lista de procesos).</li>
+  <li>Las terminales muy pequeñas (menos de 60×14) caen a la vista nativa mínima (cabecera, CPU, memoria/swap, red, discos y procesos superiores).</li>
 </ul>
 
 <h3 id="glyph-style">Estilo de glifos de los widgets</h3>
@@ -464,15 +470,18 @@ estilos de glifos que puedes cambiar en <code>config.json</code> bajo la clave
       widget que usan los layouts: <code>header</code>, <code>cpu</code>, <code>memory</code>, <code>storage</code>,
       <code>network</code>, <code>processes</code>, <code>disk_io</code>, <code>battery</code>, <code>gpu</code>.
       Cada entrada acepta <code>charset</code>, <code>borders</code> y un <code>pack</code>
-      opcional (pack de widgets con el que renderizar ese nombre, p. ej. <code>"blocks"</code>).
+      opcional (nombre de pack con el que renderizar ese nombre; el kernel
+      estándar solo resuelve <code>base</code>, mientras que los addons de widget
+      runtime se referencian por el nombre de su manifiesto).
       Un <code>style.pack</code> global fija el pack de cada widget sin
       anulación por widget.</li>
 </ul>
 
 <p>Los estilos de glifos solo cambian la apariencia: los datos detrás de cada
-widget los dibujan los packs de widgets (ver <a href="plugin.md">plugin.md</a>
-para saber cómo un plugin añade renderers completamente nuevos, que tienen
-prioridad sobre los packs).</p>
+widget los dibuja el renderer nativo <code>base</code> o un addon de widget
+runtime (ver <a href="plugin.md">plugin.md</a> para saber cómo un plugin añade
+renderers completamente nuevos, que tienen prioridad sobre el renderer
+interno).</p>
 
 <h3 id="per-widget-display-options">Opciones de visualización por widget</h3>
 
@@ -525,20 +534,16 @@ sección "Widget <code>options</code>"):</p>
 
 <hr>
 
-<h2 id="widget-packs">Packs de widgets</h2>
+<h2 id="widget-packs">Widget Addons (packs runtime)</h2>
 
-<p>Los packs de widgets son la unidad instalable de código de widgets: cada pack
-es un crate separado (<code>xtop-widget-&lt;name&gt;</code>) que registra
-renderers por nombre de widget contra el contrato <code>xtop-widget-api</code>.
-El kernel incluye dos packs de serie: el pack base
-(<code>default</code>, siempre compilado) y el pack <code>blocks</code>
-(detrás de la feature Cargo <code>widget-blocks</code>) — y los lista
-en un único catálogo en tiempo de compilación
-(<code>src/ui/layout/pack_table.rs</code>, una fila
-<code>(feature, label)</code> por pack), que comparten el motor de render y
-<code>xtop widget list</code>.</p>
-
-<p>La gestión de packs de widgets replica el flujo de trabajo de los plugins:</p>
+<p>Los addons de widget runtime se instalan como un módulo <code>.wasm</code>
+en sandbox más un <code>manifest.json</code> con <code>"kind": "widget"</code>.
+El contrato de renderer en tiempo de compilación para autores de packs es el
+<code>xtop-widget-api</code> publicado (el kernel guarda una copia interna); los
+invitados runtime usan <code>xtop-wasm-contract</code>/<code>xtop-wasm-guest</code>
+del repositorio de plugins. El kernel solo incluye el renderer nativo
+<code>base</code>; cualquier otro nombre de widget viene de un addon de widget
+runtime o de un plugin, y la compilación base no enlaza ningún crate de pack.</p>
 
 <table>
   <thead>
@@ -546,91 +551,109 @@ en un único catálogo en tiempo de compilación
   </thead>
   <tbody>
     <tr>
+      <td><code>xtop widget install &lt;path|git-url&gt;</code></td>
+      <td>Compila e instala un addon de widget desde un directorio local o repositorio git</td>
+    </tr>
+    <tr>
+      <td><code>xtop widget install --binary &lt;url&gt; --manifest &lt;path|url&gt; [--sha256 &lt;hex&gt;]</code></td>
+      <td>Instala un módulo <code>wasm_v1</code> y su manifiesto precompilados</td>
+    </tr>
+    <tr>
       <td><code>xtop widget list</code></td>
-      <td>Enumera los packs de widgets cableados en el kernel (filas de la tabla de packs cuya feature Cargo está declarada en el <code>Cargo.toml</code> raíz)</td>
+      <td>Lista los addons de widget instalados</td>
     </tr>
     <tr>
-      <td><code>xtop widget scaffold &lt;name&gt;</code></td>
-      <td>Crea una plantilla compilable de pack de un solo widget en <code>widgets-dev/xtop-widget-&lt;name&gt;/</code> (ignorada por git)</td>
-    </tr>
-    <tr>
-      <td><code>xtop widget install &lt;name&gt;</code></td>
-      <td>Instala un pack por nombre desde <code>github.com/xtop-cli/widgets</code></td>
-    </tr>
-    <tr>
-      <td><code>xtop widget install &lt;url|path&gt;</code></td>
-      <td>Instala un pack desde cualquier URL git o un directorio local de crate</td>
+      <td><code>xtop widget remove &lt;id&gt;</code></td>
+      <td>Elimina un addon de widget instalado</td>
     </tr>
   </tbody>
 </table>
 
-<p><code>xtop widget install</code> es un flujo de trabajo que automodifica el
-fuente (en el mismo espíritu que <code>xtop plugin install</code>): añade una
-dependencia opcional + una feature flag <code>widget-&lt;name&gt;</code> al
-<code>Cargo.toml</code> raíz, añade una fila <code>(feature, label)</code> y su
-brazo de vinculación al registro en el catálogo de packs de
-<code>src/ui/layout/pack_table.rs</code>, y ejecuta <code>cargo check</code>.
-El pack <strong>no se habilita por defecto</strong>: añade
-<code>widget-&lt;name&gt;</code> a la lista por defecto de <code>[features]</code>
-(o compila con <code>--features widget-&lt;name&gt;</code>) y recompila.
-Una vez habilitado, selecciona el pack por widget con <code>style.pack</code> (todos
-los widgets) o <code>style.widgets.&lt;name&gt;.pack</code> (un widget), y
-coloca sus nombres de widget en un fichero de layout. La guía de autoría (el
-contrato del pack, cómo registran los packs sus renderers, las opciones de los
-renderers) vive en la documentación del repo de widgets
+<p><code>xtop widget install</code> valida el manifiesto y rechaza un
+<code>kind</code> distinto de <code>widget</code> antes de compilar o preparar
+nada. Una fuente con un <code>Cargo.toml</code> raíz se compila para
+<code>wasm32-unknown-unknown</code>; las fuentes sin él deben contener ya el
+manifiesto y el módulo. El addon se instala bajo
+<code>~/.config/xtop/widget/&lt;id&gt;/</code>; el kernel nunca edita su propio
+<code>Cargo.toml</code> ni la tabla de packs. Coloca los nombres de widget del
+manifiesto en un fichero de layout; <code>style.pack</code> y
+<code>style.widgets.&lt;name&gt;.pack</code> resuelven el renderer nativo
+<code>base</code>, y los addons runtime se referencian por el nombre de su
+manifiesto. La guía de autoría (contrato del pack, registro de renderers y
+opciones) vive en la documentación del repo de widgets
 (<code>docs/authoring.md</code>, <code>docs/widgets.md</code>).</p>
 
 <hr>
 
-<h2 id="runtime-widgets">Widgets en tiempo de ejecución (WASM / procesos externos)</h2>
+<h2 id="runtime-widgets">Widgets en tiempo de ejecución (WASM / addons de proceso)</h2>
 
-<p>Además de los packs compilados, xtop puede alojar <strong>widgets en tiempo
-de ejecución</strong>: código que no está compilado en el kernel y que se carga
-desde el directorio de configuración del usuario al arrancar. Existen dos hosts
-opcionales, ambos desactivados por defecto:</p>
+<p>Además del renderer nativo <code>base</code>, xtop carga
+<strong>widgets runtime</strong>: código que no está compilado en el kernel y
+se carga desde el directorio de configuración del usuario al arrancar. El
+sandbox WASM vive en el binario externo <code>xtop-wasm-host</code> del
+repositorio de plugins; el kernel solo contiene el cliente JSON por líneas y no
+enlaza wasmi. Los addons de plugin, efecto y extensión usan el protocolo de
+proceso auxiliar. El widget nativo <code>base</code> nunca usa WASM.</p>
 
 <table>
   <thead>
-    <tr><th>Feature</th><th>Origen</th><th>Directorio</th><th>Aislamiento</th></tr>
+    <tr><th>Host</th><th>Origen</th><th>Directorio</th><th>Aislamiento</th></tr>
   </thead>
   <tbody>
     <tr>
-      <td><code>plugin-wasm</code></td>
-      <td>módulos <code>.wasm</code> cargados con wasmi</td>
-      <td><code>wasm/</code> (anular con <code>XTOP_WASM_DIR</code>)</td>
-      <td>Sandbox en proceso: presupuesto de fuel por llamada, tope de memoria de 64&nbsp;MiB, sin más imports del host que <code>host.log</code></td>
+      <td><code>xtop-wasm-host</code> (externo)</td>
+      <td>módulos <code>.wasm</code> de addons <code>wasm_v1</code></td>
+      <td><code>widget/&lt;id&gt;/</code>; legacy <code>wasm/</code> (anular con <code>XTOP_WASM_DIR</code>)</td>
+      <td>Sandbox wasmi dentro del helper: presupuesto de fuel por llamada, tope de memoria de 64&nbsp;MiB, sin más imports del host que <code>host.log</code></td>
     </tr>
     <tr>
-      <td><code>plugin-external</code></td>
-      <td>un proceso auxiliar por widget (Lua, Python, Node, cualquier lenguaje)</td>
-      <td><code>external/</code> (anular con <code>XTOP_EXTERNAL_DIR</code>)</td>
-      <td>La propia frontera de proceso (permisos del usuario); cada respuesta está acotada por <code>timeout_ms</code></td>
+      <td>Procesos auxiliares</td>
+      <td>addons de plugin, efecto y extensión sobre JSON delimitado por líneas</td>
+      <td><code>plugin/&lt;id&gt;/</code>, <code>effect/&lt;id&gt;/</code>, <code>extension/&lt;id&gt;/</code></td>
+      <td>La propia frontera de proceso (permisos del usuario); cada petición está acotada por timeout</td>
     </tr>
   </tbody>
 </table>
 
-<p>Compila con los hosts habilitados:</p>
+<p>Instala un addon de widget con
+<code>xtop widget install &lt;path|git-url&gt;</code> (un <code>Cargo.toml</code>
+raíz se compila para <code>wasm32-unknown-unknown</code>) o
+<code>xtop widget install --binary &lt;url&gt; --manifest &lt;path|url&gt;</code>.
+<code>xtop addon install --source/--binary</code> sigue siendo la forma
+genérica.</p>
 
-<pre><code>cargo build --release --features plugin-wasm,plugin-external</code></pre>
+<p>Construye el helper desde el repositorio de plugins con
+<code>cargo build --release -p xtop-plugin-wasm</code> e instala
+<code>target/release/xtop-wasm-host</code> junto al binario <code>xtop</code>
+o en <code>PATH</code>:</p>
 
-<p>Los widgets en tiempo de ejecución se registran por la ruta de widgets de
-plugins, así que mantienen precedencia sobre cualquier pack y pueden reemplazar
-cualquier nombre de widget. Los layouts los referencian por el <code>name</code>
-del manifest del guest (por ejemplo <code>wasm-clock</code>). Un guest se llama
-una vez por tick y su lista de dibujo (draw list) se cachea y se reproduce en
-tiempo de render, de modo que un guest lento nunca puede bloquear un frame; los
-módulos WASM se recargan en caliente cuando cambia su fichero y los procesos
-auxiliares conservan su último frame bueno cuando expiran o fallan.</p>
+<pre><code>cargo build --release -p xtop-plugin-wasm
+# target/release/xtop-wasm-host</code></pre>
 
-<p>Se incluyen ejemplos funcionales en el repo plugins: guests WASM de Rust en
-<code>examples/wasm/</code> (reloj, medidor de CPU + sparkline, tabla de
-procesos) y widgets auxiliares en Lua/Python/Node en
-<code>examples/external/</code>. Los contratos completos — ABI del guest,
-operaciones de la lista de dibujo, campos del snapshot de estado y el formato de
-descriptor externo — viven en <code>docs/wasm-widgets.md</code> y
-<code>docs/external-widgets.md</code> de ese repo. El workspace incluye una demo
-autocontenida que compila e instala todo en <code>temp/xtop-demo/</code> y lanza
-xtop contra ella: <code>./temp/xtop-demo/run-demo.sh</code>.</p>
+<p><code>XTOP_WASM_HOST</code> sobrescribe la ruta; el orden de descubrimiento
+es la variable de entorno, el directorio del binario <code>xtop</code> en
+ejecución y luego <code>PATH</code>. Si falta el helper, los widgets WASM se
+omiten con un aviso y la base sigue funcionando.</p>
+
+<p>Los widgets runtime se registran por la ruta de widgets de plugins, así que
+mantienen precedencia sobre el renderer interno y pueden reemplazar cualquier nombre
+de widget. Los layouts los referencian por el <code>name</code> del manifiesto
+(por ejemplo <code>wasm-clock</code>). Un guest se llama una vez por tick y su
+lista de dibujo (draw list) se cachea y se reproduce en tiempo de render, de
+modo que un guest lento nunca puede bloquear un frame; los módulos WASM se
+recargan en caliente cuando cambia su fichero y los procesos auxiliares
+conservan su último frame bueno cuando expiran o fallan. El widget nativo
+<code>base</code> nunca usa WASM.</p>
+
+<p>Se incluyen ejemplos funcionales en el repo plugins: guests WASM de Rust y C
+en <code>examples/wasm/</code> (reloj, medidor de CPU + sparkline, tabla de
+procesos, estadísticas de carga) y procesos auxiliares en Lua/Python/Node en
+<code>examples/external/</code>. Los ejemplos externos apuntan al host legacy
+<code>xtop-plugin-external</code>, que el kernel estándar no enlaza; los guests
+WASM son la ruta runtime de widgets soportada. Los contratos completos — ABI
+del guest, operaciones de la lista de dibujo, campos del snapshot de estado y el
+formato de descriptor externo — viven en <code>docs/wasm-widgets.md</code> y
+<code>docs/external-widgets.md</code> de ese repo.</p>
 
 <hr>
 

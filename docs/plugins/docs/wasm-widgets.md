@@ -1,42 +1,73 @@
 # WASM runtime widgets
 
-`xtop-plugin-wasm` is an optional kernel feature that turns `*.wasm` modules
-into regular plugin widgets. The host loads each module in-process through the
+`xtop-plugin-wasm` builds **`xtop-wasm-host`**, an external helper binary that
+turns `*.wasm` modules into regular plugin widgets. The kernel no longer links
+`xtop-plugin-wasm` or wasmi: it starts one helper process per module and
+exchanges line-delimited JSON. The helper loads the module through the
 [wasmi](https://github.com/wasmi-lang/wasmi) sandbox, asks it for a manifest
-and a draw list, and replays the draw list onto the frame. Guests never see
-ratatui, the kernel, or the terminal: they exchange JSON defined by
-[`xtop-wasm-contract`](../plugins/xtop-wasm-contract/src/lib.rs) with the host.
+and a draw list, and returns the draw list to the kernel, which replays it
+onto the frame. Guests never see ratatui, the kernel, or the terminal: they
+exchange JSON defined by
+[`xtop-wasm-contract`](../plugins/xtop-wasm-contract/src/lib.rs) with the
+helper.
+
+The contract crate is split by wire concern (`manifest.rs`, `state/`,
+`draw.rs`, `protocol.rs`); every type is re-exported at the crate root, so
+`xtop_wasm_contract::State`, `::Snapshot`, `::Process`, etc. keep working.
 
 Because widgets are registered through the normal plugin path, a runtime
-widget takes precedence over every compiled-in pack and can replace any widget
-name — including built-ins such as `cpu`.
+widget takes precedence over the internal pack table and can replace any
+widget name — including names such as `cpu`.
 
-## Enabling the host
+## Building and installing the helper
 
-The feature is **not** part of the default kernel build. From the kernel
-repository (`xtop/`):
+Build the helper from this repository:
 
 ```sh
-cargo build --features plugin-wasm
-# both runtime hosts at once:
-cargo build --features plugin-wasm,plugin-external
+cargo build --release -p xtop-plugin-wasm
+# binary: target/release/xtop-wasm-host
 ```
 
-Without the feature the `wasm/` directory is ignored and `xtop` behaves
-exactly as before.
+Install `xtop-wasm-host` next to the `xtop` binary or anywhere on `PATH`.
+`XTOP_WASM_HOST` overrides the path. The kernel resolves the helper in this
+order:
+
+1. `XTOP_WASM_HOST`, when it points at a file;
+2. a sibling of the running `xtop` binary;
+3. each `PATH` directory.
+
+If the helper is missing, the kernel logs one warning and skips WASM widgets;
+the rest of the base keeps running. There is no `plugin-wasm` Cargo feature
+and the kernel does not link wasmi.
 
 ## Installing widgets
 
-At startup the host scans the `wasm/` subdirectory of the user config
-directory and loads every `*.wasm` file (one plugin per module, paths sorted):
+Widget addons are directories with a manifest and a `.wasm` entrypoint:
+
+```
+<config>/widget/<id>/
+  manifest.json   # kind = widget, protocol = wasm_v1, entrypoint = "name.wasm"
+  name.wasm
+```
+
+Install one with `xtop widget install <dir|git-url>` (a root `Cargo.toml`
+builds for `wasm32-unknown-unknown`) or
+`xtop widget install --binary <module> --manifest <manifest>`; the generic
+`xtop addon install --source/--binary` form keeps working. The typed command
+rejects a manifest whose `kind` is not `widget` before building or staging.
+At startup the kernel scans the `widget/` directory, validates each manifest,
+starts `xtop-wasm-host <module>` for the entrypoint, asks it for the manifest
+and registers the returned plugin widget host:
 
 | Platform | Directory |
 |---|---|
-| Linux | `$XDG_CONFIG_HOME/xtop/wasm/` (default `~/.config/xtop/wasm/`) |
-| macOS | `~/Library/Application Support/xtop/wasm/` |
-| Windows | `%APPDATA%\xtop\wasm\` |
+| Linux | `$XDG_CONFIG_HOME/xtop/widget/` (default `~/.config/xtop/widget/`) |
+| macOS | `~/Library/Application Support/xtop/widget/` |
+| Windows | `%APPDATA%\xtop\widget\` |
 
-Set `XTOP_WASM_DIR` to override the directory entirely:
+For backward compatibility the kernel still scans bare `*.wasm` files in the
+legacy `wasm/` directory; set `XTOP_WASM_DIR` to override that legacy
+directory entirely:
 
 ```sh
 XTOP_WASM_DIR=/opt/xtop-widgets xtop
@@ -45,12 +76,31 @@ XTOP_WASM_DIR=/opt/xtop-widgets xtop
 Discovery rules:
 
 - A missing directory is normal — no runtime widgets are registered.
-- A module that fails to compile or instantiate is logged to stderr and
-  skipped; the remaining modules still load.
+- Invalid addon manifests and modules that fail to compile or instantiate
+  are logged to stderr and skipped; the remaining widgets still load.
 - When two modules declare the same manifest name, the first file in sorted
   path order wins and the duplicate is logged.
 - The manifest `name` (or the file stem when `name` is empty) becomes both the
   plugin id and the widget name. Layouts reference that name.
+
+## Wire protocol
+
+The kernel spawns `xtop-wasm-host <module.wasm>` with piped stdin/stdout and
+stderr inherited. The transport is one JSON object per line, using
+`xtop-wasm-contract::Request` / `Response`:
+
+| Direction | Line | Meaning |
+|---|---|---|
+| kernel → helper | `{"type":"manifest"}` | Ask for the guest manifest; sent once at load. |
+| kernel → helper | `{"type":"render","state":{...}}` | Ask for a draw list; sent once per tick. |
+| kernel → helper | `{"type":"shutdown"}` | Ask the helper to exit cleanly. |
+| helper → kernel | `{"type":"manifest","manifest":{...}}` | Answer to `manifest`. |
+| helper → kernel | `{"type":"draw","ops":[...]}` | Answer to `render`. |
+| helper → kernel | `{"type":"log","message":"..."}` | Optional diagnostic; the kernel prints it to stderr. |
+
+Requests and responses are capped at 16 MiB and 8 MiB respectively, and each
+exchange has a 2 s timeout. A failed render keeps the last good draw list and
+logs once; a missing helper disables WASM widgets with one warning.
 
 ## Referencing a widget in a layout
 
@@ -71,8 +121,8 @@ reference widgets by name:
 }
 ```
 
-Plugin widgets are resolved before the compiled-in packs, so a module named
-`cpu` replaces the built-in `cpu` widget.
+Plugin widgets are resolved before the internal pack table, so a module
+named `cpu` replaces a pack renderer for that name.
 
 ## ABI
 
@@ -90,13 +140,14 @@ contract for hand-written modules.
 | `render` | `(i32, i32) -> i32` | Parse the `State` JSON at `(ptr, len)`, write the `DrawList` JSON and return its pointer. Return 0 to reject the payload. |
 | `result_len` | `() -> i32` | Byte length of the JSON written by the last `manifest`/`render` call. |
 
-The host calls `manifest` once at load and `render` once per tick, then reads
-`result_len` immediately after each call and copies the JSON out of guest
-memory. The only host import is:
+The helper calls `manifest` once at load and `render` once per tick, then
+reads `result_len` immediately after each call and copies the JSON out of
+guest memory. Results are capped at 8 MiB and must lie inside the guest's
+linear memory. The only host import is:
 
 | Import | Signature | Meaning |
 |---|---|---|
-| `host.log` | `(i32, i32, i32) -> ()` | Log `len` UTF-8 bytes at `ptr`. Levels: `0` debug, `1` info, `2` warn, anything else error. |
+| `host.log` | `(i32, i32, i32) -> ()` | Log `len` UTF-8 bytes at `ptr` (max 1 MiB; larger calls are ignored). Levels: `0` debug, `1` info, `2` warn, anything else error. |
 
 Any other import fails instantiation. Guests keep state across ticks in their
 own statics (the host does not send histories).
@@ -137,7 +188,7 @@ the widget area.
 | `swap` | `total`, `used`, `free`, `percent` |
 | `disks[]` | `mount_point`, `total_space`, `available_space`, `used_space`, `percent`, `file_system`, `mount_options` |
 | `networks[]` | `name`, `received`, `transmitted`, `rx_speed`, `tx_speed`, `ip` |
-| `processes[]` | `pid`, `name`, `cpu_usage`, `memory`, `user_id`, `state`, `cmd`, `exe_path`, `parent_pid`, `cmd_full`, `start_time`, `run_time`, `effective_user_id`, `group_id`, `cwd`, `thread_count`, `open_files`, `open_files_limit`, `disk_total_read_bytes`, `disk_total_write_bytes`, `environ`, `session_id` |
+| `processes[]` | `pid`, `name`, `cpu_usage`, `memory`, `user_id`, `state`, `cmd`, `exe_path`, `parent_pid`, `cmd_full`, `start_time`, `run_time`, `effective_user_id`, `group_id`, `cwd`, `thread_count`, `open_files`, `open_files_limit`, `disk_total_read_bytes`, `disk_total_write_bytes`, `session_id` |
 | `load` | `one`, `five`, `fifteen` |
 | `uptime` | seconds |
 | `cpu_temp` | degrees |
@@ -145,6 +196,7 @@ the widget area.
 | `batteries[]` | `name`, `percentage`, `state`, `time_to_full`, `time_to_empty`, `health`, `cycle_count` |
 | `gpus[]` | `name`, `usage`, `temperature`, `memory_total`, `memory_used` |
 | `sys` | `hostname`, `os_version`, `kernel`, `desktop_env`, `shell`, `cpu_model`, `package_power_w` |
+| `details` | sinf extended data: `memory` (buffers/cached/shared/slab, PSI, zram, NUMA), `disks[]` (kind, inodes, SMART health, partitions), `networks[]` (MAC, wireless), `processes[]` (I/O, priority, security context, cgroups, TCP usage, namespaces), `routes[]` and `dns_servers` |
 
 ### Draw list
 
@@ -179,13 +231,19 @@ Example:
 
 ## Sandbox
 
-- **Fuel**: 100,000,000 fuel units per host→guest call sequence (a `manifest`
-  or `render` call including the `alloc`, `dealloc` and `result_len` calls
-  around it). wasmi charges fuel per executed instruction, so a runaway loop
-  traps instead of hanging the kernel.
+- **Fuel**: 100,000,000 fuel units per helper→guest call sequence (a
+  `manifest` or `render` call including the `alloc`, `dealloc` and
+  `result_len` calls around it). wasmi charges fuel per executed instruction,
+  so a runaway loop traps inside the helper instead of hanging the kernel.
 - **Memory**: 64 MiB linear-memory cap per guest instance.
 - **Imports**: only `host.log` is linked; any other import fails
   instantiation.
+- **Payload caps**: `host.log` rejects messages over 1 MiB, and the
+  manifest/draw-list JSON read back from guest memory is capped at 8 MiB.
+  Guest-supplied `(ptr, len)` ranges are validated against linear memory
+  before the host reads or writes.
+- **Privacy**: process environment variables are not part of the guest
+  `Process` contract and are never serialized into `State`.
 - **Clipping**: every op rect is clipped to the widget area.
 - **Isolation**: guests never touch kernel types, ratatui or the terminal.
 
@@ -296,22 +354,37 @@ A guest that needs scratch state across ticks keeps it in a `static` (see
 cargo build --release --target wasm32-unknown-unknown
 ```
 
-5. Install it and reference the manifest name in a layout:
+5. Install it as a widget addon and reference the manifest name in a layout:
 
 ```sh
-mkdir -p ~/.config/xtop/wasm
-cp target/wasm32-unknown-unknown/release/my_widget.wasm ~/.config/xtop/wasm/
+mkdir -p ~/.config/xtop/widget/my-widget
+cp target/wasm32-unknown-unknown/release/my_widget.wasm \
+   ~/.config/xtop/widget/my-widget/my-widget.wasm
 ```
 
-6. Test the module without the kernel:
+   `~/.config/xtop/widget/my-widget/manifest.json`:
+
+```json
+{
+  "schema": 1,
+  "id": "my-widget",
+  "name": "my-widget",
+  "version": "0.1.0",
+  "kind": "widget",
+  "protocol": "wasm_v1",
+  "entrypoint": "my-widget.wasm"
+}
+```
+
+6. Test the helper without the kernel:
 
 ```sh
-cargo run -p xtop-plugin-wasm --example inspect -- path/to/my_widget.wasm
+printf '%s\n' '{"type":"manifest"}' '{"type":"shutdown"}' | \
+  target/release/xtop-wasm-host target/wasm32-unknown-unknown/release/my_widget.wasm
 ```
 
-`inspect` loads the module through the same code path the kernel uses, prints
-the manifest and renders against a synthetic state (40x12, one CPU, one
-process) as JSON. Run it from the `plugins` repository root.
+   The helper prints the manifest response line. `xtop-plugin-wasm` also
+   exposes an `inspect` helper in its library for synthetic-state renders.
 
 ## Troubleshooting
 

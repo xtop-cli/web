@@ -1,9 +1,16 @@
 # Arquitectura de xtop-extension-mcp
 
+> Estado: **legacy standalone**. El kernel estándar no aloja extensiones
+> estilo servidor. Los addons de extensión runtime son procesos
+> `process_json_v1` instalados con `xtop extension install`; ejecutan acciones
+> mediante `xtop addon run`. Este documento describe el servidor MCP
+> standalone.
+
 `xtop-extension-mcp` es una **extensión de tipo servidor** construida sobre
 el crate de contrato `xtop-extension-api`. Nunca se comunica directamente
-con el kernel: el kernel lo aloja tras su feature `mcp-extension` y lo lanza
-desde el comando `xtop mcp`.
+con el kernel: el kernel no tiene la feature `mcp-extension` ni el comando
+`xtop mcp`; el crate y su bucle de servidor siguen siendo standalone, y el
+hosting estilo servidor no lo proporciona el kernel estándar.
 
 ## Uso del trait Extension
 
@@ -61,7 +68,7 @@ consistente en tiempo de compilación:
 
 Compensación: la compilación de la extensión arrastra el crate del plugin
 (y con él ratatui y `xtop-plugin-api`). Esto es aceptable para una extensión
-de servidor alojada por el kernel; a cambio, ambos repositorios se mantienen
+de servidor standalone; a cambio, ambos repositorios se mantienen
 sincronizados.
 
 ## Relación con la documentación de samurai
