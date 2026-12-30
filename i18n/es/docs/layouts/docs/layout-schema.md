@@ -1,13 +1,14 @@
 # Esquema del archivo de diseño (JSONC)
 
-Descripción formal, basada en código, del formato de diseño que consume
-`xtop-layout` (crate `xtop-layout` v0.1.0). El esquema *no* se hace cumplir
-por un `.schema.json` separado: lo implementan el modelo serde y el visitor
-manual en `src/model.rs`, más el eliminador de comentarios JSONC en
-`src/loader.rs`. Este documento refleja ese código exactamente, así que es
-autoritativo para los colaboradores y para el comando `xtop layout check`
-del kernel (que ejecuta la misma función `parse_layout_err` de
-`src/loader.rs`).
+Descripción formal, basada en código, del formato de diseño JSONC que consume
+el kernel de xtop. El kernel posee el parser en `xtop/src/core/layout`,
+modelado sobre el crate histórico `xtop-layout` de este repositorio (cuya
+fuente todavía contiene el modelo serde y el visitor manual en `src/model.rs`
+más el eliminador de comentarios JSONC en `src/loader.rs`). El crate no está
+publicado y no es una API pública de Rust. El esquema *no* se hace cumplir
+por un `.schema.json` separado; este documento refleja el comportamiento del
+parser, así que es autoritativo para los colaboradores y para el comando
+`xtop layout check` del kernel.
 
 ## Convenciones de archivo
 
@@ -15,19 +16,23 @@ del kernel (que ejecuta la misma función `parse_layout_err` de
   `"name"` dentro del archivo, no el nombre del archivo.
 - Los archivos pueden usar `.jsonc` o `.json`; JSONC (comentarios
   permitidos) es la convención en todas partes de este repositorio.
-- Los valores por defecto integrados viven en `layouts/default/` y se
-  embeben en el binario a través de `DEFAULT_LAYOUT_SOURCES` en
-  `src/loader.rs` (10 archivos: siete valores por defecto ligados a modos +
-  tres extras de preajuste `detail_*`).
-- Los diseños de usuario viven en el directorio de configuración de la
+- Los ficheros de layout por defecto viven en `layouts/default/` (10
+  ficheros: Dashboard, seis layouts ligados a modos + tres extras de preset
+  `detail_*`). El kernel solo embebe el layout nativo `Base`; todos los
+  ficheros de esa carpeta son assets del catálogo descargados al directorio
+  de layouts del usuario. La fuente histórica del crate `xtop-layout` todavía
+  embebe un default `Dashboard`, pero el kernel no enlaza ese crate.
+- El catálogo oficial (`xtop-cli/themes/catalog.json`) registra el id, nombre visible,
+  categoría, versión, autor, licencia, URL y SHA-256 de cada fichero.
+- Los layouts de usuario viven en el directorio de configuración de la
   plataforma bajo `layouts/` — ver `docs/authoring.md` para las rutas
   concretas por plataforma.
-- Un directorio se carga con `load_layouts_from_dir`: cada entrada
-  `*.json`/`*.jsonc` se analiza; los archivos que fallan al analizarse se
-  saltan y se informan en stderr (ver `docs/authoring.md`).
-- Los nombres de diseño deben ser únicos entre valores por defecto y
-  archivos de usuario: `merge_layouts` hace coincidir los nombres con
-  igualdad de cadena exacta y sensible a mayúsculas.
+- El loader interno del kernel lee cada entrada `*.json`/`*.jsonc`; los
+  ficheros que fallan al analizarse se saltan y se informan en stderr (ver
+  `docs/authoring.md`).
+- Los nombres de layout deben ser únicos entre los defaults del catálogo y
+  los ficheros de usuario: la fusión hace coincidir los nombres con igualdad
+  de cadena exacta y sensible a mayúsculas.
 
 ## Estructura del documento
 
@@ -249,23 +254,19 @@ números `size` para longitudes fijas, cadenas `"NN%"` para porcentajes,
 `widget` (seguido de `options` cuando el nodo lleva una) o `direction` +
 `areas`.
 
-## Valores por defecto embebidos
+## Base y defaults del catálogo
 
-`DEFAULT_LAYOUT_SOURCES` en `src/loader.rs` embebe diez archivos. Los
-primeros siete son los **valores por defecto ligados a modos** en orden de
-paleta (índice 0–6); después tres **extras de preajuste** (índice 7–9)
-llevan las variantes `detail_*` (DR-UX6). Los extras se añaden *después* de
-los valores por defecto ligados a modos para que los índices de modo nunca
-se muevan; son diseños ordinarios con un `"name"` que no se mapea a ningún
-`LayoutMode` (abordados por nombre desde la paleta y alcanzables desde la
-tecla de ciclo de diseño del kernel después de los modos). El orden de
-ranuras y los nombres están cubiertos por pruebas unitarias
-(`test_default_layouts_count_and_order`,
-`test_preset_extras_parse_with_widget_options`,
-`test_detail_presets_split_coverage_full_tiling`,
-`test_detail_presets_reference_registry_widget_names`):
+El kernel solo embebe el layout nativo `Base` y lo fusiona con cada fichero
+JSONC del directorio de layouts del usuario; los layouts externos se
+direccionan por nombre y aparecen en orden de fichero después de la base.
+Los diez layouts que distribuye este repositorio (Dashboard, seis layouts de
+modo y tres presets `detail_*`, DR-UX6) son assets externos del catálogo. La
+fuente histórica del crate `xtop-layout` todavía contiene un default
+`dashboard.jsonc` embebido en `src/loader.rs`, pero el kernel no enlaza ese
+crate. Los ficheros distribuidos y los metadatos del catálogo están cubiertos
+por pruebas unitarias:
 
-| Ranura | Archivo | `"name"` | Estructura raíz | Ids de widget usados |
+| Orden | Archivo | `"name"` | Estructura raíz | Ids de widget usados |
 |---|---|---|---|---|
 | 0 | `dashboard.jsonc` | `Dashboard` | vertical: `header` (3) → división `horizontal` (45%, cpu 50% + división vertical de memory/storage/network) → `processes` (52%) | header, cpu, memory, storage, network, processes |
 | 1 | `vertical.jsonc` | `Vertical` | vertical: `header` (3), `cpu` (8), `memory` (8), `storage` (6), `network` (5), `processes` (*) | header, cpu, memory, storage, network, processes |
@@ -278,25 +279,24 @@ ranuras y los nombres están cubiertos por pruebas unitarias
 | 8 | `detail_network.jsonc` | `Detail Network` | vertical: `header` (3) → cuerpo (`*`) dividido en una banda de network (70%) de una división `horizontal` (`network` 60% `options` {ifaces: all} + columna lateral 40% de `summary` 30% / `disk_io` 40% / `memory` 30%) y `processes` (30%, `options` {cpu: total}) | header, network, disk_io, summary, memory, processes |
 | 9 | `detail_processes.jsonc` | `Detail Processes` | vertical: `header` (3) → cuerpo (`*`) dividido en una tira de estadísticas (división `horizontal`, 8 filas: `summary` 20% / `cpu` 28% / `memory` 18% / `storage` 17% / `network` 17%) y `processes` (`*`, `options` {cpu: both}) | header, summary, cpu, memory, storage, network, processes |
 
-Se referencian nueve ids de widget distintos entre los valores por defecto:
+Se referencian nueve ids de widget distintos entre los layouts del catálogo:
 `header`, `cpu`, `memory`, `storage`, `network`, `processes`, `disk_io` más
-las llegadas UX8.4 `summary` y `sensors` (usadas por los preajustes de
-detalle; son nombres simples para este crate — la resolución ocurre en
-tiempo de render). Ninguno de los valores por defecto pone un `size` en la
-raíz.
+las llegadas UX8.4 `summary` y `sensors` (usadas por los presets de detalle;
+son nombres simples para el formato — la resolución ocurre en tiempo de
+render). Ninguno de los layouts distribuidos pone un `size` en la raíz.
 
 Los diseños de modo comparten la misma forma: un `header` de 3 filas, el
 widget enfocado (más una columna compañera para `Network Focus`) tomando la
 mayor parte del medio, y la lista `processes` llenando el resto (ver
 `docs/authoring.md`).
 
-Los tres extras de preajuste muestran `options` por widget (sección
+Los tres extras de preset muestran `options` por widget (sección
 "`options` de widget") y siguen las reglas de embaldosado de arriba (sección
 "Reglas de embaldosado"): el widget `processes` ejercita las claves de base
 `cpu` (`"total"`/`"both"`), `detail_dashboard` le da a `cpu` las claves
 `cores` y `show_freq`, `detail_network` le da a `network` la clave `ifaces`,
-y los nuevos widgets densos `summary` y `sensors` (adiciones al registro
-UX8.4) llenan las columnas cargadas de contenido de los preajustes
-rediseñados (UX8.5). Esas claves son solo refinamientos de visualización —
-los archivos son diseños válidos sin ellas, y los renderizadores que aún no
-reconocen una clave la ignoran.
+y los widgets densos `summary` y `sensors` (adiciones al registro UX8.4)
+llenan las columnas cargadas de contenido de los presets rediseñados (UX8.5).
+Esas claves son solo refinamientos de visualización — los ficheros son
+layouts válidos sin ellas, y los renderers que aún no reconocen una clave la
+ignoran.

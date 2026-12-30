@@ -2087,3 +2087,127 @@ mark.search-mark {
     scroll-behavior: auto;
   }
 }
+
+/* benchmarks section */
+.bench-env {
+  margin: 0 0 1.1rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.7rem;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  box-shadow: 5px 5px 0 0 var(--shadow);
+}
+
+.bench-grid {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.bench-card {
+  min-width: 0;
+  padding: 1.05rem 1.15rem;
+  border-radius: 0.9rem;
+  background: var(--surface);
+  box-shadow: 7px 7px 0 0 var(--shadow);
+}
+
+.bench-card h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.98rem;
+}
+
+.bench-sub {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.bench-table-wrap {
+  overflow-x: auto;
+  border-radius: 0.55rem;
+}
+
+.bench-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.bench-table th {
+  text-align: left;
+  padding: 0.48rem 0.6rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bench-table td {
+  padding: 0.42rem 0.6rem;
+  border-top: 1px solid var(--rule);
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.bench-table tbody tr:nth-child(odd) td {
+  background: var(--zebra);
+}
+
+.bench-table tr.is-xtop td {
+  font-weight: 700;
+}
+
+.bench-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.bench-table .wrap {
+  min-width: 12rem;
+  white-space: normal;
+}
+
+.bench-table code {
+  font-size: 0.72rem;
+}
+
+.bench-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.bench-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.bench-foot p {
+  margin: 0;
+  max-width: 78ch;
+}
+
+.bench-link {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bench-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 780px) {
+  .bench-two {
+    grid-template-columns: 1fr;
+  }
+}

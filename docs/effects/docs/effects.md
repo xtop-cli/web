@@ -1,9 +1,14 @@
 # Effect catalog
 
-Built-in frame effects shipped by this repository. All of them implement
-the `xtop-effect-api` contract (see `docs/write-effect.md` for the authoring
-guide and the host contract). The catalog is additive: one crate per
+Legacy compile-time frame effects shipped by this repository. All of them
+implement the `xtop-effect-api` contract (see `docs/write-effect.md` for the
+authoring guide and the host contract). The catalog is additive: one crate per
 effect, one row per effect.
+
+These crates are compile-time references for hosts that embed the contract;
+the standard kernel links none of them. Runtime effect addons are
+`process_json_v1` processes installed with `xtop effect install` and selected
+by the persisted `effect` config key.
 
 ## Fade (`xtop-effect-fade`, manifest id `fade`)
 
@@ -52,10 +57,9 @@ metadata, repeated calls past the window, and empty buffers.
 
 ## Integration note
 
-The kernel (`xtop` repo) wires built-in effects into its render pipeline
-behind an optional `effects` feature (ecosystem ROADMAP M5.3, delivered
-with the kernel milestone): the draw closure applies the active effect's
-`on_frame` to the buffer after layout and before the terminal flush,
-passing the time since the effect started. Until that wiring lands, this
+The kernel (`xtop` repo) has no `effects` feature and does not link
+`xtop-effect-fade` or `xtop-effect-api`. The `effect` config key selects an
+installed runtime `process_json_v1` effect addon; the TUI sends one `frame`
+request per rendered frame and applies the returned `EffectPatch`. This
 repository compiles and tests standalone against the contract crate
 `xtop-effect-api`; nothing here depends on the kernel.

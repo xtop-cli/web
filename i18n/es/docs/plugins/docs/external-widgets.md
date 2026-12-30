@@ -1,28 +1,36 @@
-# Widgets en tiempo de ejecución externos
+# Widgets runtime externos (legacy)
 
-`xtop-plugin-external` es una feature opcional del kernel que convierte procesos
-auxiliares en widgets de plugin. El host lanza un proceso por descriptor e
-intercambia **un objeto JSON por línea** por stdin/stdout: entran peticiones
-(`manifest`, `render`, `shutdown`) y salen respuestas (`manifest`, `draw`,
-`log`). El guest puede ser cualquier programa en cualquier lenguaje con un
-runtime.
+> Estado: **legacy**. El kernel estándar `xtop` no enlaza este host. Su ruta
+> runtime de widgets es el helper externo `xtop-wasm-host`; los plugins,
+> efectos y extensiones runtime usan addons `process_json_v1` separados. Este
+> documento describe el host de procesos auxiliares in-repo para hosts que lo
+> embeban.
+
+`xtop-plugin-external` convierte procesos auxiliares en widgets de plugin. El
+host lanza un proceso por descriptor e intercambia **un objeto JSON por línea**
+por stdin/stdout: entran peticiones (`manifest`, `render`, `shutdown`) y salen
+respuestas (`manifest`, `draw`, `log`). El guest puede ser cualquier programa
+en cualquier lenguaje con un runtime.
+
+El kernel actual usa el helper externo [`xtop-wasm-host`](wasm-widgets.md) para
+su ruta runtime de widgets y no enlaza este crate ni lo compila detrás de una
+feature Cargo. Este documento describe el host de procesos auxiliares tal como
+está implementado en este repositorio.
 
 El proceso se ejecuta con los permisos de tu usuario y **es** el sandbox. Usa
-los [widgets WASM](wasm-widgets.md) cuando quieras un guest en proceso y con
-capacidades limitadas.
+los [widgets WASM](wasm-widgets.md) cuando quieras un guest con capacidades
+limitadas dentro del helper.
 
-## Habilitar el host
+## Ejecutar el host
 
-La feature **no** forma parte de la compilación por defecto del kernel. Desde
-el repositorio del kernel (`xtop/`):
+Construye el crate desde este repositorio:
 
 ```sh
-cargo build --features plugin-external
-# both runtime hosts at once:
-cargo build --features plugin-wasm,plugin-external
+cargo build --release -p xtop-plugin-external
 ```
 
-Sin la feature, el directorio `external/` se ignora.
+El crate no forma parte de la compilación del kernel; el kernel actual no
+define ninguna feature `plugin-external`.
 
 ## Descriptores
 
@@ -36,10 +44,12 @@ fichero, rutas ordenadas):
 | macOS | `~/Library/Application Support/xtop/external/` |
 | Windows | `%APPDATA%\xtop\external\` |
 
-Define `XTOP_EXTERNAL_DIR` para anular el directorio por completo:
+Define `XTOP_EXTERNAL_DIR` para anular el directorio por completo. Esto solo
+aplica a un host que embeba `xtop-plugin-external`; el binario estándar `xtop`
+no lo lee:
 
 ```sh
-XTOP_EXTERNAL_DIR=/opt/xtop-widgets xtop
+XTOP_EXTERNAL_DIR=/opt/xtop-widgets <embedding-host>
 ```
 
 Campos del descriptor:
@@ -99,6 +109,11 @@ Reglas:
   que el guest salga por su cuenta.
 - Una línea de respuesta malformada hace fallar la petición actual; el host lo
   registra una vez y conserva la última lista de dibujo cacheada.
+- Las líneas están acotadas: las peticiones (host → guest) tienen un tope de
+  16 MiB y las respuestas (guest → host) de 8 MiB. Una respuesta
+  sobredimensionada se descarta y se informa como error; la última lista de
+  dibujo cacheada permanece en pantalla. Los diagnósticos en bruto van a
+  stderr, no en líneas stdout sobredimensionadas.
 
 La respuesta `manifest` debe deserializarse como
 [`xtop-wasm-contract::Manifest`](wasm-widgets.md#manifest): `name` es el único
@@ -161,6 +176,10 @@ arrancar, y la acción `reload` devuelve un error pidiendo un reinicio.
 - [`examples/external/python-cpu-chart/`](../examples/external/python-cpu-chart/) — gráfico estadístico en Python (media móvil, ±σ, percentiles).
 - [`examples/external/python-mem-regression/`](../examples/external/python-mem-regression/) — regresión por mínimos cuadrados en Python con R² y proyección.
 - [`examples/external/node-clock/`](../examples/external/node-clock/) — Node.js (solo stdlib).
+
+Estos ejemplos son para el host externo legacy. Para el kernel estándar,
+construye un widget WASM con `xtop-wasm-guest` e instálalo con
+`xtop widget install`.
 
 Consulta [`examples/external/README.md`](../examples/external/README.md) para
 ver descriptores, pruebas manuales del protocolo con un `State` sintético y

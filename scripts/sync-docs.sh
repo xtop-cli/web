@@ -7,7 +7,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="$(dirname "$ROOT")"          # folder containing the sibling checkouts
 WEB_DOCS="$ROOT/docs"
 
-REPOS=(xtop api effects extensions layouts plugins widgets)
+REPOS=(xtop api effects extensions layouts themes plugins widgets)
 
 # Additional per-repo paths (beyond README.md and docs/). Each entry is
 # "dest_rel" or "dest_rel:src_rel" when the source lives under a different
@@ -16,6 +16,7 @@ REPOS=(xtop api effects extensions layouts plugins widgets)
 declare -A EXTRA=(
   [widgets]="custom/README.md"
   [layouts]="custom/README.md:layouts/custom/README.md"
+  [themes]="CHANGELOG.md"
   [plugins]="xtop-plugin-samurai/README.md:plugins/xtop-plugin-samurai/README.md CHANGELOG.md"
   [extensions]="xtop-extension-mcp/README.md:extensions/xtop-extension-mcp/README.md"
   [xtop]="ROADMAP.md CHANGELOG.md CONTRIBUTING.md"
@@ -48,6 +49,20 @@ sync_repo() {
 for repo in "${REPOS[@]}"; do
   sync_repo "$repo"
   echo "✓ $repo"
+done
+
+# xtop-layers org: one repo folder per layer under xtop-layers/.
+for name in catalog dev net wasm; do
+  src="$SRC/xtop-layers/$name"
+  dest="$WEB_DOCS/xtop-layers/$name"
+  [ -d "$src" ] || continue
+  mkdir -p "$dest"
+  [ -f "$src/README.md" ] && cp "$src/README.md" "$dest/README.md"
+  if [ -d "$src/docs" ]; then
+    rm -rf "$dest/docs"
+    cp -r "$src/docs" "$dest/docs"
+  fi
+  echo "✓ xtop-layers/$name"
 done
 
 # _home.md is authored here (not synced)

@@ -1,16 +1,20 @@
 # Protocolo MCP de xtop
 
 `xtop-extension-mcp` implementa un servidor **Model Context Protocol**
-mínimo sobre **JSON-RPC 2.0**, delimitado por líneas en stdin/stdout: un
-objeto JSON por línea, una respuesta por petición, sin HTTP. El kernel lo
-lanza como `xtop mcp` (`McpExtension::new().run_server("mcp", ctx)`).
+mínimo sobre **JSON-RPC 2.0**, delimitado por líneas en stdin/stdout — un
+objeto JSON por línea, una respuesta por petición, sin HTTP. El servidor es
+standalone y legacy: el kernel estándar no tiene el comando `xtop mcp` ni
+aloja extensiones estilo servidor. Un host puede dirigirlo con
+`McpExtension::new().run_server("mcp", ctx)`. Para el kernel estándar, los
+addons de extensión runtime son procesos `process_json_v1` instalados con
+`xtop extension install`.
 
 ## Delimitación del transporte
 
 - Cada línea de entrada se recorta; las líneas vacías se omiten.
-- El JSON malformado termina el servidor con un error recuperable (el kernel
-  lo reporta) — no se emite ninguna respuesta JSON-RPC, igual que en el
-  bucle stdio.
+- El JSON malformado termina el servidor con un error recuperable (el host
+  que lo embeba lo reporta) — no se emite ninguna respuesta JSON-RPC, igual
+  que en el bucle stdio.
 - Toda petición bien formada produce exactamente un objeto de respuesta con
   `"jsonrpc": "2.0"` y el `id` de la petición repetido (echo).
 
@@ -54,6 +58,7 @@ una herramienta MCP cuyo **nombre es la acción con `.` reemplazada por `_`**
 Las descripciones y los objetos JSON `inputSchema` que anuncia `tools/list`
 se mantienen aquí, por herramienta; las cadenas de acciones, el id del
 plugin y el mapeo de nombres de herramientas provienen del crate del plugin.
+El servidor es legacy y standalone: el kernel estándar no lo aloja.
 
 ## Comportamiento de tools/call
 

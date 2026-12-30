@@ -1,5 +1,11 @@
 # Referencia de widgets
 
+> Estado: los dos packs documentados aquí son **packs de referencia en tiempo
+> de compilación** para un host que enlace `xtop-widget-api`. El kernel
+> estándar no enlaza ninguno y solo incluye el renderer nativo `base`; los
+> widgets runtime son addons invitados `wasm_v1` instalados con
+> `xtop widget install`.
+
 Cada widget del pack base es **su propio crate** (`xtop-widget-<name>`), que
 comparte los módulos del motor en `xtop-widget-core` (ver `README.md` para
 la estructura). Ambos packs dibujan dentro de un marco estándar: título,
@@ -188,7 +194,8 @@ Las filas son líneas lógicas únicas (nunca envueltas). Niveles de anchura
 (anchura interna): `>= 60` filas por interfaz con nombre, barra de actividad
 (escalada a la interfaz visible más rápida, coloreada por su dirección
 dominante), velocidades RX y TX en sus roles de dirección, y totales
-acumulados dim; `>= 41` elimina los totales; `>= 26` elimina también la
+acumulados dim (una interfaz wireless añade además su SSID y señal dBm
+cuando la fila tiene sitio); `>= 41` elimina los totales; `>= 26` elimina también la
 barra; por debajo de 26 el widget muestra dos líneas agregadas
 (`RX rate tot bytes` / `TX …`) sobre la selección, truncadas con `…`. Una
 pista dim `+N more` sustituye a la cola cuando la lista de interfaces
@@ -214,7 +221,9 @@ para que no queden filas muertas entre el contenido y el marco.
 | `disks` | `"all"` \| `["/", "/boot"]` | `"all"` | Qué montajes mostrar (coincidencia por `mount_point` exacto). |
 
 Una fila por montaje, nunca envuelta. Las filas anchas (UX9.6) son
-`mount …bar…  NN%  used 50 GB · free 200 GB` — las cantidades usadas Y
+`mount …bar…  NN%  used 50 GB · free 200 GB` — cuando la instantánea lleva
+`SystemDetails::disks`, la etiqueta añade el tipo de disco y el detalle el
+porcentaje de inodos — las cantidades usadas Y
 libres (free = `total_space − used_space`, honesto: el kernel mapea
 `used_space` exactamente así); la cantidad libre se colorea por la rampa de
 medidor de lo usado (mucho espacio libre se lee como good, un disco casi
@@ -256,7 +265,10 @@ arrastra una **chispa braille de la parte libre a lo largo del tiempo**
 derivada honestamente del historial de porcentaje usado del kernel
 (`free = 100 − used` por muestra; el kernel solo registra el porcentaje
 usado). Cada celda de la chispa se colorea por la escasez de la parte libre,
-así que una máquina que se ahoga pinta glifos rojos bajos. La fila available (`AVL`)
+así que una máquina que se ahoga pinta glifos rojos bajos. Cuando
+`SystemDetails::memory` está presente y quedan filas, una línea dim muestra
+la caché de páginas + buffers y la PSI de memoria (avg10), más el número de
+dispositivos zram cuando existen. La fila available (`AVL`)
 se renderiza solo cuando la instantánea puede derivarla
 (`MemoryInfo.available`, total no nulo) — su barra se rellena con la parte
 *available*, coloreada por la misma rampa de medidor invertida
@@ -438,9 +450,10 @@ con los colores intermedios interpolados por canal entre los colores de rol
 `registry()` registra 11 nombres: `header`, `cpu`, `memory`, `storage`,
 `network`, `processes`, `disk_io`, `battery`, `gpu`, `summary`, `sensors`.
 `header`, `cpu`, `memory`, `storage`, `network`, `processes`, `disk_io`,
-`summary` y `sensors` son los nombres que referencian los diseños por
-defecto del kernel; `battery` y `gpu` no forman parte de ningún diseño por
-defecto y son alcanzables a través del modo de pantalla completa del kernel
+`summary` y `sensors` son los nombres que referencian los layouts por defecto
+distribuidos (assets del catálogo, no embebidos en el kernel); `battery` y
+`gpu` no forman parte de ningún layout por defecto y son alcanzables a través
+del modo de pantalla completa del kernel
 (`FullScreenWidget::Battery/Gpu` mapean a los nombres `"battery"`/`"gpu"`
 en `ui/screen.rs` del kernel). Todos los renderizadores devuelven pronto
 cuando la instantánea es `None` (pre-primer-tick), así que cada widget es
@@ -467,10 +480,11 @@ braille/block/half-block, colores por celda), conservándose la ruta clásica
 ## Pack de bloques (`xtop-widget-blocks`)
 
 Registra `cpu`, `memory`, `processes`, `network`, `storage`, `disk_io`,
-`summary` y `sensors`; cualquier otro nombre vuelve al pack base (contrato
-del kernel, ver `docs/authoring.md`). Actívalo con la feature `widget-blocks`
-del kernel y selecciona el pack por widget o globalmente. El pack de bloques
-consume el mismo motor compartido que los crates de widget
+`summary` y `sensors`; un host que enlace ambos packs puede volver al pack
+base (ver `docs/authoring.md`). El kernel no tiene la feature `widget-blocks`
+ni enlaza ninguno de los dos packs; resuelve addons de widget runtime `wasm_v1`
+por el nombre de su manifiesto. El pack de bloques consume el mismo motor compartido
+que los crates de widget
 (`xtop-widget-core`): los roles de paleta, los analizadores de opciones, la
 resolución de glifos, el motor de gráficos y los helpers de chispa son
 canónicos — el pack conserva su identidad ASCII (rellenos `#`) y su

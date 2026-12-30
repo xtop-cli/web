@@ -1,5 +1,10 @@
 # Widget reference
 
+> Status: the two packs documented here are **compile-time reference packs**
+> for a host that links `xtop-widget-api`. The standard kernel links neither
+> and ships only the native `base` renderer; runtime widgets are `wasm_v1`
+> guest addons installed with `xtop widget install`.
+
 Every widget of the base pack is **its own crate** (`xtop-widget-<name>`),
 sharing the engine modules in `xtop-widget-core` (see `README.md` for the
 layout). Both packs draw inside a standard frame: title, `Borders::ALL`,
@@ -21,7 +26,7 @@ precedence — **layout-node option > style-config value > contract default**:
 | `borders` | `"native"` \| `"rounded"` \| `"double"` \| `"plain"` \| `"ascii"` | The widget frame border set. When the node sets nothing, the style config (`state.borders(widget)`) wins; the config default is `native`. |
 
 The resolution runs once per widget render in the shared helper
-(`xtop-widget-core/src/util.rs`
+(`xtop-widget-core/src/util/`
 `resolved_charset`/`resolved_borders`, consumed by every widget crate and by
 the blocks pack). A malformed or unknown option value is ignored — the
 config value then applies.
@@ -37,7 +42,7 @@ The tables below are the complete list of recognized keys. Rules:
 - All colors come from the theme palette through the canonical
   `xtop_widget_api::glyph::to_color`; palette indices are semantic roles
   (DR-UX3). The role table lives at the top of
-  `xtop-widget-core/src/util.rs` and mirrors the kernel's
+  `xtop-widget-core/src/util/` and mirrors the kernel's
   `docs/customization.md` role table: 0 bg, 1 alert, 2 good, 3 warn, 4
   read/download (RX), 5 write/upload (TX), 6 accent, 7 fg, 8
   dim/separators, 9–15 the multi-series ramp.
@@ -171,7 +176,8 @@ widget contract, which does not exist — flagged as a kernel-side dependency.
 Rows are single logical lines (never wrapped). Width tiers (inner width):
 `>= 60` per-interface rows with name, activity bar (scaled to the fastest
 visible interface, colored by its dominant direction), RX and TX rates in
-their direction roles, and dim cumulative totals; `>= 41` drops the totals;
+their direction roles, and dim cumulative totals (a wireless interface also
+appends its SSID and signal dBm when the row has room); `>= 41` drops the totals;
 `>= 26` also drops the bar; below 26 the widget shows two aggregate lines
 (`RX rate tot bytes` / `TX …`) over the selection, truncated with `…`. A dim
 `+N more` hint replaces the tail when the interface list overflows the box.
@@ -196,7 +202,9 @@ and the frame.
 | `disks` | `"all"` \| `["/", "/boot"]` | `"all"` | Which mounts to show (matched by exact `mount_point`). |
 
 One row per mount, never wrapped. Wide rows (UX9.6) are
-`mount …bar…  NN%  used 50 GB · free 200 GB` — the used AND free amounts
+`mount …bar…  NN%  used 50 GB · free 200 GB` — when the snapshot carries
+`SystemDetails::disks`, the mount label appends the disk kind and the detail
+appends the inode usage percentage — the used AND free amounts
 (free = `total_space − used_space`, honest: the kernel maps
 `used_space` exactly that way); the free amount is colored by the used
 gauge ramp (plenty of free space reads good, a nearly full disk reads
@@ -239,8 +247,10 @@ available (`AVL`) row renders only when the snapshot can derive it
 (`MemoryInfo.available`, nonzero total) — its bar fills with the
 *available* share, colored by the same gauge ramp inverted
 (`gauge(100 − avail%)`), so it turns alert-red when the machine runs out of
-headroom; swap turns alert-red past the memory threshold. Below 10 inner
-columns the whole widget collapses to one summary line
+headroom; swap turns alert-red past the memory threshold. When
+`SystemDetails::memory` is present and rows remain, a dim line shows the
+page cache + buffers and the memory PSI (avg10), plus the zram device count
+when any exist. Below 10 inner columns the whole widget collapses to one summary line
 (`RAM 50% AVL 50% SWP 13%`). The RAM history chart is drawn below the rows
 when the area is at least 14 columns wide and history has ≥ 2 samples; the
 chart consumes **every leftover row** (see "Chart engine") — the chart *is*
@@ -323,7 +333,7 @@ apply to every widget, including these.
 
 ## Chart engine (UX7.1 + UX8.4)
 
-`xtop-widget-core/src/chart.rs` implements the per-cell colored plotter used
+`xtop-widget-core/src/chart/` implements the per-cell colored plotter used
 by the cpu/memory/network/disk_io/summary/sensors history areas and the
 one-row spark helpers (`spark_cells`/`spark_glyph`/`spark_levels`) used by
 the per-row braille sparks (processes cpu sparks, memory free sparks,
@@ -382,7 +392,7 @@ widget grid, the cpu unified-bar temp segment) is colored by a ramp derived
 from the theme's own gauge roles — **no new palette slot is invented**, so
 the role table stays consistent and low-contrast role colors lifted by the
 kernel at theme load propagate into the ramp. Endpoints (documented in
-`xtop-widget-core/src/util.rs`):
+`xtop-widget-core/src/util/`):
 
 - at/under 45 °C the ramp is the `good` role color (slot 2),
 - at 60 °C it passes the `warn` role color (slot 3),
@@ -407,13 +417,13 @@ every widget is safe on an empty state.
 |---|---|---|---|
 | `header` | One summary line (`area.width >= 80`) or two: color-coded segments — host (bold fg) \| theme (accent) \| layout (ramp slot 9) \| uptime \| load averages colored by their share of the logical cores; appends `[Full: …]` and `[/] Search` markers when active. Block belongs to a `Paragraph`. | `sys_info().hostname`, `layout_name()`, `snapshot().uptime`/`load_avg`, `fullscreen_label()`, `is_searching()`, `logical_core_count()` | glyph keys only |
 | `cpu` | One row per core (label/percent/freq/heat-mark/temp/bar, see above), 2 columns when wide enough; the unified usage+temp+power row and the labeled history chart below when the area allows. Title: model + max temperature. | `snapshot().cpus` (incl. `temp_c`), `sys_info().cpu_model`/`package_power_w`, `cpu_history()`, `alerts().cpu_high` | `chart`, `cores`, `show_freq`, `show_temp`, glyph keys |
-| `memory` | RAM/AVL/SWP meter rows (used/free amounts + RAM free-share spark on wide rows) plus the RAM history chart when the area is wide and tall enough; title gains a ⚠ marker over the memory threshold. | `snapshot().memory`/`swap`, `mem_history()`, `alerts().mem_high` | `sections`, glyph keys |
+| `memory` | RAM/AVL/SWP meter rows (used/free amounts + RAM free-share spark on wide rows) plus the RAM history chart when the area is wide and tall enough; the extended cache/PSI/zram details line appears only when at least one of those fields is meaningful; title gains a ⚠ marker over the memory threshold. | `snapshot().memory`/`swap`, `mem_history()`, `alerts().mem_high` | `sections`, glyph keys |
 | `storage` | One single-line row per mounted disk (label, percent, gradient bar; used/free amounts on wide rows + free braille bar when very wide); tall boxes render three-line meter blocks per disk (`mount` + `U` used bar + `A` available bar) so per-disk bars scale with the box height. | `snapshot().disks`, `alerts().disk_high` | `disks`, glyph keys |
 | `network` | Per-interface single-line rate rows (or aggregate RX/TX lines when narrow); RX/TX history chart below when wide and tall enough (aggregate live lines fill the gap while the history is empty). | `snapshot().networks`, `net_rx_history()`, `net_tx_history()` | `ifaces`, glyph keys |
 | `processes` | Fixed-column table with PID / Name / cpu-spark / CPU% / Mem / User / Command, dim `│` separators, accent header with the sort marker on the sorted column only, zebra rows, selection row, viewport scroll window with a right-edge scrollbar; user names resolved through the kernel uid map, commands from the full argv, per-process cpu braille sparks; optional parent/child tree with `└─`/`├─` connectors. | `process_view()`, `uid_to_name()`, `process_cpu_history()`, `process_sort_label()`, `process_sort_desc()`, `search_query()`, `ProcessInfo::parent_pid` | `cpu`, `columns`, `zebra`, `tree`, glyph keys |
 | `disk_io` | One single-line row per device: name, R/W rates in the direction roles (wide rows add rate bars); dual read/write history chart in the leftover rows when the contract tracks the aggregate disk histories; "No disk I/O data" when empty. | `snapshot().disk_io`, `disk_read_history()`, `disk_write_history()` | glyph keys only |
 | `battery` | One gauge per battery: name, %, state, minutes to full/empty when applicable; "No battery data available" when empty. | `snapshot().batteries` | glyph keys only |
-| `gpu` | One gauge per GPU: name, %, memory used/total, temperature; "No GPU data available" when empty. | `snapshot().gpus` | glyph keys only |
+| `gpu` | One gauge per GPU: name, %, memory used/total, and the temperature only when the provider actually measured it (the `0.0 °C` sentinel is hidden); "No GPU data available" when empty. | `snapshot().gpus` | glyph keys only |
 | `summary` | Load averages (role-colored by core share) + CPU/Mem gauges + process counts + uptime; load-average history chart in leftover rows (inline sparkline on the load row at small heights). | `snapshot().load_avg`/`uptime`/`processes`/`memory`/`cpus`, `load_history()`, `logical_core_count()` | glyph keys only |
 | `sensors` | Per-core temperature grid colored by the temperature ramp (title carries the max); "no temperature data" + load averages when no `temp_c` exists anywhere; load chart fills leftover rows. | `snapshot().cpus` (`temp_c`) /`load_avg`, `cpu_temp`, `load_history()` | glyph keys only |
 
@@ -424,13 +434,17 @@ kept for the `dot`/`bar` charsets.
 ## Blocks pack (`xtop-widget-blocks`)
 
 Registers `cpu`, `memory`, `processes`, `network`, `storage`, `disk_io`,
-`summary` and `sensors`; every other name falls back to the base pack
-(kernel contract, see `docs/authoring.md`). Enable with the kernel's
-`widget-blocks` feature and select the pack per widget or globally. The
-blocks pack consumes the same shared engine as the widget crates
+`summary` and `sensors`; a host that links both packs can fall back to the
+base pack (see `docs/authoring.md`). The kernel has no `widget-blocks`
+feature and links neither pack; it resolves runtime widget addons by
+manifest name. The blocks pack consumes the same shared engine as the
+widget crates
 (`xtop-widget-core`): palette roles, option parsers, glyph resolution, the
 chart engine and the spark helpers are canonical — the pack keeps its
 ASCII identity (`#` fills) and its row/table composition in its own code.
+The process column drop ladder and the resolved command/user text also come
+from the shared `xtop-widget-core::processes` module, so both packs always
+choose the same columns at the same widths.
 
 How it differs from the base pack:
 
@@ -478,10 +492,11 @@ How it differs from the base pack:
   registered widget of both packs at 100x34, 100x30, 80x24, 60x20, 40x15
   and 20x10 with empty and sampled state, assert every row stays inside the
   frame (no wrap detection) and that charts produce multi-row glyphs when
-  the plot is at least two rows tall (see `xtop-widgets` `src/lib.rs`,
-  `mod tests`, and `xtop-widget-blocks/src/lib.rs`, `mod tests`; both
-  test suites share the `xtop-widget-core` testkit — the `WidgetState`
-  double behind the `testkit` cargo feature).
+  the plot is at least two rows tall. The tests live next to the code in
+  per-widget `tests` modules (the blocks pack splits them further under
+  `xtop-widget-blocks/src/tests/`); every suite shares the
+  `xtop-widget-core` testkit (`src/testkit/`) — the `WidgetState` double
+  behind the `testkit` cargo feature.
 - Widgets never mutate state and never touch kernel types; the rendering
   inputs are the `WidgetState` view plus the per-tick `SystemSnapshot`.
 - CPU history data (`cpu_history()`) is per-core and index-aligned with

@@ -2,15 +2,15 @@
 
 `xtop-effect-api` (`api/crates/effect-api/src/lib.rs`) define el contrato de
 efectos compartido (DR-5). Los efectos son **transiciones visuales de buffer
-completo y con estado** que el kernel aplica a cada frame renderizado —
+completo y con estado** que un host aplica a cada frame renderizado —
 animaciones de intro, fundidos de entrada, cortinillas, post-procesado sobre
 toda la imagen del terminal.
 
 El crate es mínimo a propósito (decisión D4): exactamente dos elementos
-públicos — `Effect` y `EffectManifest`. Todavía no existe ningún tipo de
-pegamento de registro; se añadirá uno cuando el cableado del kernel (M5) lo
-necesite. El crate depende solo de ratatui (por el tipo `Buffer`) y nunca del
-kernel.
+públicos — `Effect` y `EffectManifest`. No existe ningún tipo de pegamento de
+registro; el kernel estándar no enlaza este crate, así que no hace falta para
+la ruta de addons runtime. El crate depende solo de ratatui (por el tipo
+`Buffer`) y nunca del kernel.
 
 ## El contrato
 
@@ -40,8 +40,10 @@ estado: todo lo que un efecto necesita recordar vive en `self`.
 
 ## Contrato del host (quién llama a qué, y cuándo)
 
-Los docs del crate definen con precisión el lado del host, y se espera que el
-kernel (M5.3, tras una feature) implemente exactamente esto:
+Los docs del crate definen con precisión el lado del host. Un host que embeba
+este trait debe implementar exactamente esto; el kernel estándar no enlaza el
+crate y en su lugar maneja addons de efecto runtime `process_json_v1`
+instalados sobre el protocolo JSON `frame`:
 
 1. **`on_frame` se ejecuta en cada frame renderizado**, después de que los
    widgets y el layout se hayan dibujado en el buffer de ratatui y **antes**
@@ -123,9 +125,10 @@ real de frames en los tests ni en el propio efecto.
 
 - **Contrato**: hecho en este crate (M1.6), con los docs del crate
   estableciendo el contrato del host anterior.
-- **Implementaciones**: ninguna todavía. El repo `effects` es un repo vivo
-  sin crates; el primer efecto real (`xtop-effect-fade`) y el `EffectHost`
-  del kernel detrás de una feature son el hito M5.
-- **Consumidores**: ninguno en la naturaleza todavía — el crate se valida con
-  sus propios tests hasta M5. Ningún efecto puede asumir una garantía de
-  ritmo más allá del contrato del host anterior.
+- **Implementaciones**: el repo `effects` aporta la referencia legacy en
+  tiempo de compilación `xtop-effect-fade`; el kernel estándar no la enlaza y
+  selecciona addons de efecto runtime por el id persistido en `effect`.
+- **Consumidores**: hosts que embeban el contrato; el kernel estándar usa la
+  ruta de addons runtime. Los efectos runtime responden al protocolo `frame`
+  y no pueden asumir una garantía de ritmo más allá del contrato del host
+  anterior.

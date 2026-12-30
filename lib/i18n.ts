@@ -68,6 +68,7 @@ export interface Copy {
   meta: { title: string; description: string };
   header: {
     home: string;
+    benchmarks: string;
     docs: string;
     github: string;
     switchTo: string;
@@ -96,6 +97,22 @@ export interface Copy {
     title: string;
     note: string;
     items: PreviewCopy[];
+  };
+  benchmarks: {
+    kicker: string;
+    title: string;
+    note: string;
+    tuiTitle: string;
+    tuiNote: string;
+    cliSnapshotTitle: string;
+    cliSnapshotNote: string;
+    cliVersionTitle: string;
+    takeawaysTitle: string;
+    takeaways: { label: string; value: string }[];
+    footprintTitle: string;
+    footprintNote: string;
+    footnote: string;
+    docsLink: string;
   };
   palettes: {
     kicker: string;
@@ -159,6 +176,7 @@ const ES: Copy = {
   },
   header: {
     home: "Inicio",
+    benchmarks: "Benchmarks",
     docs: "Docs",
     github: "GitHub",
     switchTo: "Switch to English",
@@ -176,19 +194,17 @@ const ES: Copy = {
       "terminal",
       ".",
     ],
-    lede: "**xtop** es un monitor de sistema TUI multiplataforma escrito en `Rust`: renderizado con `ratatui`, métricas reales con `sysinfo`, y un kernel fino rodeado de un ecosistema modular — widgets, layouts, plugins, extensiones y efectos. El proyecto vive en la organización `github.com/xtop-cli`.",
+    lede: "**xtop** es un monitor de sistema TUI multiplataforma escrito en `Rust`: renderizado con `ratatui`, métricas reales con `sinf`, y un kernel fino rodeado de un ecosistema modular — widgets, layouts, plugins, extensiones y efectos. El proyecto vive en la organización `github.com/xtop-cli`.",
     ctaInstall: "Instalar",
     ctaDocs: "Documentación",
   },
-  badges: ["Rust 1.87+", "ratatui", "sysinfo", "linux · macOS · windows", "GPL-3.0-or-later"],
+  badges: ["Rust 1.95+", "ratatui", "sinf", "linux · macOS · windows", "GPL-3.0-or-later"],
   stats: [
-    { n: 7, suffix: "", label: "repositorios · kernel + 6 áreas" },
-    { n: 41, suffix: "", label: "archivos de documentación espejados" },
-    { n: 12, suffix: "", label: "temas, con paleta de 16 roles" },
-    { n: 11, suffix: "", label: "widgets en el pack base (+ blocks)" },
-    { n: 12, suffix: "", label: "acciones JSON del plugin samurai" },
-    { n: 10, suffix: "", label: "reglas heurísticas de detección" },
-    { n: 500, suffix: " ms", label: "fade-in del efecto fade" },
+    { n: 4, suffix: "", label: "APIs de autor publicadas (0.1.1)" },
+    { n: 4, suffix: "", label: "tipos de addon instalables" },
+    { n: 1, suffix: "", label: "widget base nativo y layout Base" },
+    { n: 0, suffix: "", label: "dependencias xtop-* del kernel" },
+    { n: 1, suffix: "", label: "helper externo xtop-wasm-host" },
   ],
   features: {
     kicker: "features",
@@ -227,23 +243,23 @@ const ES: Copy = {
       },
       {
         title: "Themes",
-        body: "12 temas con rol fijo por slot, contraste normalizado (WCAG) y cambio instantáneo con t/T.",
-        tags: ["jsonc", "12 themes", "wcag"],
+        body: "Temas como assets JSONC: el kernel embebe `x` y el resto se instala desde el catálogo.",
+        tags: ["jsonc", "assets", "catalog"],
       },
       {
         title: "Layouts",
-        body: "7 modos + 3 presets Detail, layouts JSONC recursivos, degradación por tamaño de terminal y full-screen.",
-        tags: ["dashboard", "focus modes", "jsonc"],
+        body: "Layout `Base` embebido más layouts JSONC instalables; el kernel resuelve widgets por nombre.",
+        tags: ["base", "jsonc", "installable"],
       },
       {
-        title: "Plugins & MCP",
-        body: "samurai expone 12 acciones JSON y 10 reglas de alerta; el servidor MCP las ofrece como tools a agentes de IA.",
-        tags: ["samurai", "mcp", "json-rpc"],
+        title: "Runtime addons",
+        body: "Plugins, efectos y extensiones son procesos `process_json_v1`; los widgets son `wasm_v1` con el helper externo `xtop-wasm-host`. Se instalan sin recompilar.",
+        tags: ["process_json_v1", "wasm_v1", "install"],
       },
       {
-        title: "Effects",
-        body: "Efectos de frame sobre el buffer final: fade-in de 500 ms determinista, con contrato en xtop-effect-api.",
-        tags: ["fade", "500ms"],
+        title: "WASM widgets",
+        body: "El host WASM corre fuera del kernel; si `xtop-wasm-host` no está, los widgets se omiten y la base sigue.",
+        tags: ["external host", "sandbox"],
       },
     ],
   },
@@ -261,6 +277,28 @@ const ES: Copy = {
       { cap: "xtop en Windows", badge: "monitor de sistema" },
       { cap: "xtop en Windows", badge: "monitor de sistema" },
     ],
+  },
+  benchmarks: {
+    kicker: "benchmarks",
+    title: "Rendimiento medido",
+    note: "Tablas comparativas de xtop frente a monitores de recursos populares (btop, htop, bottom, glances, bpytop, bashtop, top) en X Linux. Documento completo y metodología en [docs/benchmarks.md](/docs/en/xtop/docs/benchmarks/).",
+    tuiTitle: "TUI — arranque y estado estable",
+    tuiNote: "Primer contenido ms (med / media / p95), CPU sostenido % (med / media), RSS MiB (med / media / p95).",
+    cliSnapshotTitle: "Snapshots one-shot",
+    cliSnapshotNote: "Tiempo de pared, CPU y RSS por comando. Las rutas rápidas de xtop evitan el warmup de 200 ms.",
+    cliVersionTitle: "Arranque CLI (--version)",
+    takeawaysTitle: "Claves",
+    takeaways: [
+      { label: "Primer contenido TUI", value: "btop 17.9 ms; bottom 25.8 ms; htop 44.9 ms; xtop 61.9 ms; bashtop 93.2 ms; glances 137.5 ms; top 215.9 ms; bpytop 216.2 ms" },
+      { label: "RSS estable más bajo", value: "top 5.71 MiB; htop 7.70 MiB; xtop 8.57 MiB; bottom 14.96 MiB; bashtop 32.38 MiB; btop 32.82 MiB; bpytop 49.07 MiB; glances 51.52 MiB" },
+      { label: "Snapshot completo xtop", value: "status --json 265.1 ms / 57.1 ms CPU / 7.6 MiB (incluye warmup de 200 ms); processes --json 263.2 ms" },
+      { label: "Snapshots comparables", value: "top -b -n 1 215.6 ms; glances --stdout-json 2155.7 ms; xtop status memory 1.3 ms; info 1.0 ms" },
+      { label: "Huella", value: "xtop 6.05 MiB; btop 1.56 MiB; htop 395.2 KiB; bottom 5.33 MiB; glances 7.15 MiB + 22.0 MiB Python deps" },
+    ],
+    footprintTitle: "Huella",
+    footprintNote: "Tamaño comprimido, instalado y ejecutable. Paquetes extraídos en /tmp, sin instalar nada en el sistema.",
+    footnote: "Primer contenido = primeros ≥4 caracteres visibles tras limpiar ANSI; CPU/RSS sostenidos = ventana de 2 s tras 2 s de asentamiento; CLI = 5 ejecuciones con HOME/XDG/TMPDIR aislados. Host compartido con carga alta: comparar medianas/ratios, no milisegundos absolutos. Limitaciones y método completo en el documento.",
+    docsLink: "Ver documento completo de benchmarks",
   },
   palettes: {
     kicker: "colors",
@@ -336,11 +374,11 @@ const ES: Copy = {
   },
   footer: {
     about:
-      "Monitor de sistema TUI multiplataforma escrito en Rust. Renderizado con ratatui, medido con sysinfo — un kernel fino al centro de un ecosistema modular.",
+      "Monitor de sistema TUI multiplataforma escrito en Rust. Renderizado con ratatui, medido con sinf — un kernel fino al centro de un ecosistema modular.",
     ecosystem: "Ecosistema",
     docs: "Docs",
     resources: "Recursos",
-    license: "© 2026 xtop-cli · GPL-3.0-or-later · Rust 1.87+",
+    license: "© 2026 xtop-cli · GPL-3.0-or-later · Rust 1.95+",
     themeNote: "Oscuro: X · Claro: Madrid — temas de",
     quick: {
       installation: "Instalación",
@@ -365,6 +403,7 @@ const EN: Copy = {
   },
   header: {
     home: "Home",
+    benchmarks: "Benchmarks",
     docs: "Docs",
     github: "GitHub",
     switchTo: "Cambiar a español",
@@ -382,19 +421,17 @@ const EN: Copy = {
       "terminal",
       ".",
     ],
-    lede: "**xtop** is a cross-platform TUI system monitor written in `Rust`: rendered with `ratatui`, measured with real `sysinfo` metrics, and built as a thin kernel around a modular ecosystem — widgets, layouts, plugins, extensions and effects. The project lives in the `github.com/xtop-cli` organization.",
+    lede: "**xtop** is a cross-platform TUI system monitor written in `Rust`: rendered with `ratatui`, measured with real `sinf` metrics, and built as a thin kernel around a modular ecosystem — widgets, layouts, plugins, extensions and effects. The project lives in the `github.com/xtop-cli` organization.",
     ctaInstall: "Install",
     ctaDocs: "Documentation",
   },
-  badges: ["Rust 1.87+", "ratatui", "sysinfo", "linux · macOS · windows", "GPL-3.0-or-later"],
+  badges: ["Rust 1.95+", "ratatui", "sinf", "linux · macOS · windows", "GPL-3.0-or-later"],
   stats: [
-    { n: 7, suffix: "", label: "repositories · kernel + 6 areas" },
-    { n: 41, suffix: "", label: "documentation files mirrored" },
-    { n: 12, suffix: "", label: "themes with a fixed 16-role palette" },
-    { n: 11, suffix: "", label: "widgets in the base pack (+ blocks)" },
-    { n: 12, suffix: "", label: "samurai plugin JSON actions" },
-    { n: 10, suffix: "", label: "heuristic detection rules" },
-    { n: 500, suffix: " ms", label: "fade-in of the fade effect" },
+    { n: 4, suffix: "", label: "author APIs published (0.1.1)" },
+    { n: 4, suffix: "", label: "installable addon kinds" },
+    { n: 1, suffix: "", label: "native base widget and Base layout" },
+    { n: 0, suffix: "", label: "xtop-* dependencies in the kernel" },
+    { n: 1, suffix: "", label: "external xtop-wasm-host helper" },
   ],
   features: {
     kicker: "features",
@@ -433,23 +470,23 @@ const EN: Copy = {
       },
       {
         title: "Themes",
-        body: "12 themes with fixed per-slot roles, WCAG-normalized contrast, and instant cycling with t/T.",
-        tags: ["jsonc", "12 themes", "wcag"],
+        body: "Themes are JSONC assets: the kernel embeds `x` and the rest install from the catalog.",
+        tags: ["jsonc", "assets", "catalog"],
       },
       {
         title: "Layouts",
-        body: "7 modes + 3 Detail presets, recursive JSONC layouts, terminal-size degradation and full-screen.",
-        tags: ["dashboard", "focus modes", "jsonc"],
+        body: "Embedded `Base` layout plus installable JSONC layouts; the kernel resolves widgets by name.",
+        tags: ["base", "jsonc", "installable"],
       },
       {
-        title: "Plugins & MCP",
-        body: "samurai exposes 12 JSON actions and 10 alert rules; the MCP server offers them as tools to AI agents.",
-        tags: ["samurai", "mcp", "json-rpc"],
+        title: "Runtime addons",
+        body: "Plugins, effects and extensions are `process_json_v1` processes; widgets are `wasm_v1` with the external `xtop-wasm-host` helper. Install them without recompiling.",
+        tags: ["process_json_v1", "wasm_v1", "install"],
       },
       {
-        title: "Effects",
-        body: "Frame effects over the final buffer: a deterministic 500 ms fade-in, contracted in xtop-effect-api.",
-        tags: ["fade", "500ms"],
+        title: "WASM widgets",
+        body: "The WASM host runs outside the kernel; if `xtop-wasm-host` is missing, widgets are skipped and the base keeps running.",
+        tags: ["external host", "sandbox"],
       },
     ],
   },
@@ -467,6 +504,28 @@ const EN: Copy = {
       { cap: "xtop on Windows", badge: "system monitor" },
       { cap: "xtop on Windows", badge: "system monitor" },
     ],
+  },
+  benchmarks: {
+    kicker: "benchmarks",
+    title: "Measured performance",
+    note: "Head-to-head tables against popular resource monitors (btop, htop, bottom, glances, bpytop, bashtop, top) on X Linux. Full document and methodology in [docs/benchmarks.md](/docs/en/xtop/docs/benchmarks/).",
+    tuiTitle: "TUI — startup and steady state",
+    tuiNote: "First content ms (med / mean / p95), steady CPU % (med / mean), RSS MiB (med / mean / p95).",
+    cliSnapshotTitle: "One-shot snapshots",
+    cliSnapshotNote: "Wall time, CPU and RSS per command. xtop quick paths avoid the 200 ms CPU warm-up.",
+    cliVersionTitle: "CLI startup (--version)",
+    takeawaysTitle: "Takeaways",
+    takeaways: [
+      { label: "TUI first content", value: "btop 17.9 ms; bottom 25.8 ms; htop 44.9 ms; xtop 61.9 ms; bashtop 93.2 ms; glances 137.5 ms; top 215.9 ms; bpytop 216.2 ms" },
+      { label: "Lowest steady RSS", value: "top 5.71 MiB; htop 7.70 MiB; xtop 8.57 MiB; bottom 14.96 MiB; bashtop 32.38 MiB; btop 32.82 MiB; bpytop 49.07 MiB; glances 51.52 MiB" },
+      { label: "Full xtop snapshot", value: "status --json 265.1 ms / 57.1 ms CPU / 7.6 MiB (includes 200 ms warm-up); processes --json 263.2 ms" },
+      { label: "Comparable snapshots", value: "top -b -n 1 215.6 ms; glances --stdout-json 2155.7 ms; xtop status memory 1.3 ms; info 1.0 ms" },
+      { label: "Footprint", value: "xtop 6.05 MiB; btop 1.56 MiB; htop 395.2 KiB; bottom 5.33 MiB; glances 7.15 MiB + 22.0 MiB Python deps" },
+    ],
+    footprintTitle: "Footprint",
+    footprintNote: "Compressed, installed and executable sizes. Packages extracted under /tmp; nothing installed on the system.",
+    footnote: "First content = first ≥4 visible non-space characters after ANSI stripping; steady CPU/RSS = 2 s window after 2 s settle; CLI = 5 runs with isolated HOME/XDG/TMPDIR. Shared host under load: compare medians/ratios, not absolute milliseconds. Full methodology and limitations are in the document.",
+    docsLink: "Full benchmark document",
   },
   palettes: {
     kicker: "colors",
@@ -542,11 +601,11 @@ const EN: Copy = {
   },
   footer: {
     about:
-      "Cross-platform TUI system monitor written in Rust. Rendered with ratatui, measured with sysinfo — a thin kernel at the center of a modular ecosystem.",
+      "Cross-platform TUI system monitor written in Rust. Rendered with ratatui, measured with sinf — a thin kernel at the center of a modular ecosystem.",
     ecosystem: "Ecosystem",
     docs: "Docs",
     resources: "Resources",
-    license: "© 2026 xtop-cli · GPL-3.0-or-later · Rust 1.87+",
+    license: "© 2026 xtop-cli · GPL-3.0-or-later · Rust 1.95+",
     themeNote: "Dark: X · Light: Madrid — themes from",
     quick: {
       installation: "Installation",

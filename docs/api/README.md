@@ -1,70 +1,57 @@
 <h1 align="center">
 <img src="https://raw.githubusercontent.com/xtop-cli/web/main/public/img/logo.png" width="100px" alt="Xtop logo" />Api</h1>
 
-Shared API crates for the xtop ecosystem. Kernel, plugins, widgets, effects
-and extensions all depend on these crates — they define the contracts between
-the core and every extension point.
+Contracts for the xtop ecosystem. Two protocol-only crates (`xtop-addon-api`
+and `xtop-layer-api`, `0.0.1`) are linked by the xtop kernel; the four older
+author SDKs remain at `0.1.1` as legacy.
 
 ## Workspace
 
 ```
 crates/
-  plugin-api      -> xtop-plugin-api
-  widget-api      -> xtop-widget-api
-  effect-api      -> xtop-effect-api
-  extension-api   -> xtop-extension-api
+  addon-api       -> xtop-addon-api  0.0.1  (protocol: model, addons, widget wire, effects)
+  layer-api       -> xtop-layer-api  0.0.1  (protocol: layers, scenes, provider bridge)
+  plugin-api      -> xtop-plugin-api 0.1.1  (legacy author SDK)
+  widget-api      -> xtop-widget-api 0.1.1  (legacy author SDK)
+  effect-api      -> xtop-effect-api 0.1.1  (legacy author SDK)
+  extension-api   -> xtop-extension-api 0.1.1 (legacy author SDK)
 ```
 
-## Crates
+## New protocol crates
 
-| Crate | Package | Purpose |
-|---|---|---|
-| `plugin-api` | `xtop-plugin-api` | Plugin protocol: manifest, capabilities, errors, lifecycle events; the shared data model (system snapshots, `AlertThresholds`, ...) |
-| `widget-api` | `xtop-widget-api` | Widget renderer contract: read-only `WidgetState`, renderer registration, and the canonical glyph/style mappings (`to_color`, `border_for`, `marker_for`) |
-| `effect-api` | `xtop-effect-api` | Effect contract: stateful frame effects over the rendered ratatui buffer (`Effect`, `EffectManifest`) |
-| `extension-api` | `xtop-extension-api` | Extension protocol: hooks around config, layout, theme and render pipeline |
+| Crate | Purpose |
+|---|---|
+| `addon-api` | Shared serde data model (`SystemSnapshot`, processes, details, network packet/link counters), `AddonManifest`/`AddonKind`/`AddonProtocol`, `ProcessRequest`/`ProcessResponse`, `EffectFrame`/`EffectPatch`, widget wire (`State`, `DrawList`, `Op`, `Request`, `Response`, ...). No host traits or renderer interfaces. |
+| `layer-api` | `LayerManifest` (`xtop-layer.json`), `LayerRequest`/`LayerResponse`, `LayerDescription`, scene tree (`Split`, `Panel`, `Text`, `Gauge`, `Bar`, `Sparkline`, `Chart`, `Table`, `ProcessTable`, `Widget`, `Draw`), actions/config/state/theme, generic runtime-provider bridge (`ProviderRequest`/`ProviderResponse`, `GuestRuntime`, `GuestDescriptor`). Depends on `addon-api` for the model. |
+
+Both protocol crates are published on crates.io at `0.0.1` (2026-12-30),
+in dependency order: `xtop-addon-api` then `xtop-layer-api`.
+
+## Legacy crates
+
+`xtop-plugin-api`, `xtop-widget-api`, `xtop-effect-api` and
+`xtop-extension-api` stay at `0.1.1` and are not kernel dependencies. The
+xtop kernel keeps only its internal host/render interfaces
+(`core/plugins/runtime`, `core/pack`) and no copies of the public protocols.
 
 ## Documentation
 
-Detailed, code-grounded guides live in [`docs/`](docs/):
-
-- [`docs/architecture.md`](docs/architecture.md) — workspace layout, crate dependency graph, DR-1..DR-5 ownership, ecosystem consumption (git deps, temporary path-dep pattern)
-- [`docs/data-model.md`](docs/data-model.md) — every `model::*` struct, what the kernel provider populates, snapshot lifecycle, the Docker removal, the `AlertThresholds` serde contract
-- [`docs/plugin-contract.md`](docs/plugin-contract.md) — `Plugin`, `PluginManifest`, `PluginContext` capability enforcement, `HostState`, `PluginError`, `SystemDataProvider`, step-by-step plugin authoring
-- [`docs/widget-contract.md`](docs/widget-contract.md) — `WidgetState`, `WidgetRenderer`/`WidgetRegistration`, glyph enums + canonical helpers, pack rules
-- [`docs/extension-contract.md`](docs/extension-contract.md) — `Extension`, `ExtensionHost`, `ExtensionContext`, server-style model
-- [`docs/effect-contract.md`](docs/effect-contract.md) — `Effect`/`EffectManifest` and the host contract
-- [`docs/changes.md`](docs/changes.md) — decision log (DR-1..DR-7, D1..D8) and breaking changes for consumers
-
-## Consumption
-
-The crates are **not yet published** to crates.io. They are consumed by
-sibling repos as git dependencies (`git = "https://github.com/xtop-cli/api"`,
-currently floating) from:
-
-- `xtop` kernel (github.com/xtop-cli/xtop)
-- `widgets` repo (github.com/xtop-cli/widgets) — live widget packs consumed
-  by the kernel
-- `plugins` repo (github.com/xtop-cli/plugins)
-- `layouts` repo (github.com/xtop-cli/layouts)
-- `effects` repo (github.com/xtop-cli/effects) — live, with planned
-  `xtop-effect-*` crates
-- `extensions` repo (github.com/xtop-cli/extensions)
-
-The publish plan (crates.io + tags, then pinning consumers to the tagged
-revision) is tracked in the workspace ROADMAP, §6.
+- [docs/architecture.md](docs/architecture.md) — workspace, dependency graph, consumption and publication state
+- [docs/addon-contract.md](docs/addon-contract.md) — `xtop-addon-api` protocol surface
+- [docs/layer-contract.md](docs/layer-contract.md) — `xtop-layer-api` manifest, scene/Draw, provider bridge
+- [docs/data-model.md](docs/data-model.md), [docs/plugin-contract.md](docs/plugin-contract.md), [docs/widget-contract.md](docs/widget-contract.md), [docs/extension-contract.md](docs/extension-contract.md), [docs/effect-contract.md](docs/effect-contract.md) — legacy `0.1.1` guides
+- [docs/changes.md](docs/changes.md) — decision log and breaking changes
 
 ## Local CI
-
-Run from the repo root:
 
 ```
 ./scripts/ci.sh            # run every stage
 ./scripts/ci.sh fmt        # run one stage: fmt | clippy | check | test
 ```
 
-Local only: this repo keeps no GitHub workflows.
-
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE).
+GPL-3.0-or-later. See [LICENSE](LICENSE). Third-party addons and layers
+created outside the official repositories are independent works that speak
+the documented JSON protocols or depend on these crates and may choose their
+own license; they are not bound by GPL-3.0-or-later.

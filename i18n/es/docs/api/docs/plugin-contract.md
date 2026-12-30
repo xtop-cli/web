@@ -3,10 +3,13 @@
 `xtop-plugin-api` (`api/crates/plugin-api/`) es el protocolo de plugins
 compartido de xtop (DR-1). Dos partes implementan contra él:
 
-- el **host** (el kernel `xtop`) proporciona un `HostState` y entrega a los
-  plugins un `PluginContext` sobre él;
-- los **plugins** (el repo `xtop-cli/plugins`, p. ej. `xtop-plugin-samurai`)
-  implementan `Plugin` y actúan a través de ese contexto.
+- el **host** (el kernel `xtop`, a través de su copia interna del contrato)
+  proporciona un `HostState` y entrega a los plugins un `PluginContext` sobre
+  él;
+- los **plugins** (el repo `xtop-cli/plugins`, p. ej. el legacy en tiempo de
+  compilación `xtop-plugin-samurai`) implementan `Plugin` y actúan a través de
+  ese contexto. El kernel estándar no enlaza el crate; ejecuta addons
+  `process_json_v1` en runtime.
 
 El crate nunca depende del kernel, así que cualquier repo puede consumirlo de
 forma independiente. Solo depende de ratatui (por el tipo `Frame` en la
@@ -22,12 +25,12 @@ closure de render del widget) y de serde (por `AlertThresholds`).
 | trait `HostState` | `host.rs` | vista de solo-lectura-más-acciones del kernel, implementada por el host |
 | `RuntimeConfig` | `host.rs` | vista de tema/layout/intervalo/hostname |
 | `AlertThresholds` | `host.rs` | tipo de contrato serde, ver [data-model.md](data-model.md) |
-| trait `SystemDataProvider` | `provider.rs` | contrato de la fuente de datos (provider sysinfo del kernel, extras de plugins) |
+| trait `SystemDataProvider` | `provider.rs` | contrato de la fuente de datos (provider sinf del kernel, extras de plugins) |
 | `PluginCapability` | `capability.rs` | capacidades declaradas + aplicadas |
 | `PluginError` | `error.rs` | Recoverable / Fatal / UnknownAction |
 | `PluginWidget` | `widget.rs` | registro de widget de plugin (renderiza sobre `&dyn HostState`) |
 | `hex_to_rgb` | `color.rs` | `#rrggbb` → `[u8; 3]`; las entradas inválidas/cortas recurren al negro por canal |
-| módulo `model` | `model.rs` | el modelo de datos compartido, ver [data-model.md](data-model.md) |
+| módulo `model` | `model/` | el modelo de datos compartido, ver [data-model.md](data-model.md) |
 
 Todo excepto `model` también se re-exporta en la raíz del crate
 (`xtop_plugin_api::Plugin`, `xtop_plugin_api::PluginCapability`, ...), que
@@ -46,11 +49,11 @@ pub struct PluginManifest {
 }
 ```
 
-El kernel lee el manifest cuando el plugin se registra para construir el
-contexto (capacidades) y para crear el directorio de datos del plugin bajo su
-base de datos de plugins. Los consumidores deberían tomar la versión de
-`env!("CARGO_PKG_VERSION")` en lugar de fijarla a mano (M4.1 alinea a
-samurai).
+Un host que enlace este crate lee el manifest cuando el plugin se registra
+para construir el contexto (capacidades) y para crear el directorio de datos
+del plugin bajo su base de datos de plugins. El kernel estándar no enlaza el
+crate; ejecuta addons `process_json_v1` en runtime. Los consumidores deberían
+tomar la versión de `env!("CARGO_PKG_VERSION")` en lugar de fijarla a mano.
 
 ## Trait `Plugin`
 
@@ -75,9 +78,9 @@ Semánticas del ciclo de vida (de los docs de los métodos):
   defecto.
 - `on_enable` / `on_disable` — se llaman una vez cada uno, al cargar/habilitar
   y al deshabilitar/apagar.
-- `on_tick` — se llama en cada tick (el kernel hace tick al intervalo
-  configurado; ~1 s por defecto, y los plugins como samurai dosifican su
-  propio trabajo — cada 5.º tick — además de eso).
+- `on_tick` — se llama en cada tick (el host hace tick al intervalo
+  configurado; ~1 s por defecto, y los plugins pueden dosificar su propio
+  trabajo, como hacía samurai cada 5.º tick).
 - `on_key` — eventos de tecla como cadenas; devuelve `Ok(true)` cuando se
   consume.
 - `data_provider` — datos extra de sistema opcionales; el kernel fusiona el
@@ -140,7 +143,7 @@ Detalles del contrato en los que confiar:
 - `alerts`, `config` y `data_dir` son lecturas sin gate disponibles para
   todos los plugins.
 - `PluginContext::new(host, plugin_data_dir: PathBuf, capabilities: Vec<PluginCapability>)`
-  es público; hoy el kernel es su único llamador.
+  es público; lo llama el host al registrar plugins.
 
 Variantes de `PluginCapability` (`#[non_exhaustive]`, deriva `Clone, Debug,
 PartialEq`): `ReadSystemInfo`, `KillProcesses`, `ModifyConfig`,
@@ -195,9 +198,13 @@ mapea a `ExtensionError` al reenviar acciones de plugins a extensiones
 ## `SystemDataProvider`
 
 Fuente de datos de sistema en tiempo real (`provider.rs`). Lo implementan el
-provider sysinfo del kernel y los plugins que aportan métricas extra; el
+provider sinf del kernel y los plugins que aportan métricas extra; el
 kernel fusiona los providers de los plugins en el flujo principal a través de
 su provider composite.
+`SystemSnapshot::details` transporta los datos extendidos de sinf (presión
+de memoria, SMART/inodos de disco, wireless, I/O/seguridad por proceso,
+rutas y DNS); los providers que no pueden recoger un campo lo dejan
+vacío/por defecto.
 
 | Método | Por defecto |
 |---|---|
@@ -231,18 +238,17 @@ precedencia a los widgets de los plugins sobre cualquier pack (ver
 
 ## Implementar un plugin — paso a paso
 
-Los pasos reflejan lo que `xtop-plugin-samurai`
-(`plugins/plugins/xtop-plugin-samurai/src/lib.rs`) hace hoy y lo que espera
-el host.
+Los pasos reflejan lo que hacía el legacy `xtop-plugin-samurai`
+(`plugins/plugins/xtop-plugin-samurai/src/lib.rs`) y lo que espera un host que
+enlace el contrato. El kernel estándar usa addons runtime en su lugar.
 
 **1. Declarar la dependencia.** Los crates de plugins viven en el repo
-`plugins` y consumen el crate como dependencia git (flotante durante este
-ciclo; ver [architecture.md](architecture.md) para el patrón temporal de
-path-dep):
+`plugins` y consumen el crate publicado en crates.io (ver
+[architecture.md](architecture.md) para el patrón temporal de path-dep):
 
 ```toml
 [dependencies]
-xtop-plugin-api = { git = "https://github.com/xtop-cli/api" }
+xtop-plugin-api = "0.1.1"
 serde_json = "1"   # for execute() responses
 ```
 

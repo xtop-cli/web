@@ -1,5 +1,18 @@
 # Registro de cambios
 
+> Nota: este changelog es un registro histórico. Las entradas describen el
+> estado de cada momento, incluidas features de kernel y hosts que ya no se
+> enlazan. El estado vigente está en el README y en `docs/wasm-widgets.md`.
+
+## 0.1.1 - 2026-12-09
+
+- `xtop-wasm-contract`: `Snapshot` gana `details` con los datos extendidos
+  de sinf (memoria, disco SMART/inodos/particiones, red wireless/MAC,
+  proceso I/O/prioridad/seguridad/cgroups/TCP y rutas/DNS).
+- `xtop-widget-replay`: la conversión de la instantánea del kernel al
+  `State` del contrato mapea el nuevo `SystemDetails` (los guests que lo
+  ignoran no se ven afectados).
+
 ## [0.1.0] - 2026-09-12
 
 Nota de política de versiones: el ecosistema sigue en una fase temprana — todo

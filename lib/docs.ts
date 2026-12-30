@@ -52,6 +52,7 @@ const CURATED: Record<string, string[]> = {
     "docs/configuration.md",
     "docs/customization.md",
     "docs/colors.md",
+    "docs/benchmarks.md",
     "docs/plugin.md",
     "docs/multi-repo.md",
     "docs/design.md",
@@ -85,6 +86,7 @@ const CURATED: Record<string, string[]> = {
     "docs/mcp-protocol.md",
   ],
   effects: ["README.md", "docs/effects.md", "docs/write-effect.md"],
+  themes: ["README.md", "CHANGELOG.md"],
 };
 
 function walk(dir: string, base: string, out: string[]): string[] {

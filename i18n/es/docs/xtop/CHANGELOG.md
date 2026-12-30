@@ -1,5 +1,185 @@
 # Registro de cambios
 
+> Nota: este changelog es un registro histórico. Las entradas describen el
+> estado de cada momento (incluidas dependencias y features ya eliminadas); el
+> estado vigente está en el README y en `docs/multi-repo.md`.
+
+## [0.1.2] - 2026-12-11
+
+- El release 0.1.2 es autocontenido: `xtop-cli` no tiene dependencias
+  `xtop-*` y usa `sinf 0.1.1` en lugar de `sysinfo`. La interfaz base es
+  nativa; los plugins, efectos, widgets y extensiones se instalan en runtime
+  con `xtop plugin|effect|widget|extension install`. El contrato JSON runtime
+  es interno y no se publica ningún crate de API de addons; las cuatro APIs
+  de autor siguen siendo independientes. Los widgets WASM usan el helper
+  externo `xtop-wasm-host`.
+
+- Las acciones de addon ahora son descubribles y usables sin MCP. Los
+  manifiestos pueden declarar un array opcional `actions`; `xtop addon
+  inspect`, `xtop addon actions` y `xtop addon run` (alias `execute`) las
+  exponen y ejecutan, y `addon list` muestra los nombres declarados. La
+  paleta de comandos añade páginas Addons/Effects/Widgets con filas
+  clicables, cambio de efecto en vivo, previsualización de widgets y entrada
+  de acción personalizada.
+
+- Los addons de extensión ejecutan acciones `process_json_v1` mediante
+  `xtop addon execute`; MCP ya no forma parte del kernel.
+- Añadido el primer sistema de addons en tiempo de ejecución:
+  `xtop-addon-api` es una dependencia y `core/addons` descubre addons bajo
+  `<config>/<kind>/<id>/`, valida manifiestos y entrypoints, y lista addons
+  plugin, effect, widget, layout, theme y extension. Los addons plugin
+  `process_json_v1` se registran en el bootstrap como `AddonPlugin`,
+  independientemente de las features de Cargo; los addons widget `wasm_v1`
+  se cargan después mediante el host WASM, también independientemente.
+- Añadido el host de procesos JSON por líneas: spawn directo sin shell,
+  hilo lector, timeout de 5 s, kill/restart ante fallos y shutdown al
+  soltar. `AddonPlugin` envía `tick`/`execute`/`shutdown`, mapea las
+  capacidades del manifiesto, arranca de forma perezosa y se reinicia tras
+  fallos.
+- Ampliado `xtop addon`: `execute <id> <action>` ejecuta un plugin o
+  extensión de proceso instalada, `list` muestra addons de ejecución, `path [kind]`
+  imprime cada raíz de addons, `remove <id>` borra addons ejecutables e
+  `install` incorpora `--source` (local/git, cargo build, rename atómico),
+  `--binary` (curl, SHA-256 opcional) y `--force`, manteniendo iguales las
+  instalaciones de temas/layouts del catálogo. Los entrypoints de proceso
+  conservan el modo 0755 en unix; las fuentes de widgets WASM compilan con
+  `cargo build --release --target wasm32-unknown-unknown`, copian el módulo
+  producido (prefiriendo el stem del entrypoint del manifiesto) y lo
+  instalan como dato sin bit ejecutable.
+- Los addons de efecto ya se ejecutan: `xtop-addon-api` añade
+  `EffectFrame`, `EffectCell`, `EffectColor` y `EffectPatch` más el método
+  de proceso `frame`. La TUI convierte el buffer de ratatui, aplica los
+  patches, usa un timeout de 200 ms, registra un frame fallido una vez y
+  reintenta de forma perezosa. La TUI siempre selecciona un addon de efecto
+  instalado por el `id` persistido en `effect`; no hay efecto de compilación.
+- Los addons de widget ya se ejecutan. El host WASM interno expone
+  `load_wasm(path) -> Result<Box<dyn Plugin>, String>` sobre la misma ruta
+  `Guest::load` + `WasmWidgetPlugin` que usa `discover`. El bootstrap
+  escanea `<config>/widget/<id>/` en busca de manifiestos
+  `kind = widget` + `protocol = wasm_v1`, carga cada entrypoint y registra
+  el host resultante con `PluginManager`; los manifiestos o módulos
+  inválidos se registran y se omiten. El descubrimiento legacy en
+  `<config>/wasm/` se mantiene. El host de extensión sigue pendiente.
+- La interfaz base ahora es nativa: `src/tui/base/` implementa el contrato
+  `xtop_widget_api::WidgetRenderer` con el nombre de widget `base` y dibuja
+  cabecera (host/SO/kernel/uptime/load), CPU por núcleo con uso/temperatura/
+  spark, memoria/swap, red, discos y procesos superiores directamente desde
+  datos sinf a través de `WidgetState`. Es legible a 40x8 y no necesita
+  widget pack, plugin ni host WASM. Solo el nombre `base` está integrado.
+- La compilación base es mínima pero incluye el lector de widgets addon:
+  `Cargo.toml` usa `default = []` y el pack base compilado es un registro
+  estático interno con solo `base -> crate::tui::base::render`. El renderer
+  nativo `base` nunca usa WASM; el host WASM interno solo aloja addons de
+  widget. Se eliminaron `xtop-widgets` y el pack opcional
+  `xtop-widget-blocks` (feature, dependencia y fila de catálogo). Una
+  compilación limpia incluye el widget nativo `base`, un layout embebido
+  (`Base`), el tema `x` y el host de widgets addon WASM; los plugins,
+  efectos, MCP y layouts/temas extra siguen siendo addons.
+- Internalizados el modelo y el cargador de layouts en `core/layout`; xtop
+  ya no necesita el crate externo `xtop-layout`.
+- Desacoplamiento final: internalizados el host WASM de widgets y el replay
+  del draw-list en `core/addons/wasm/` (host, guest, tests, replay y state),
+  sustituidos `xtop_wasm_contract` por `xtop_addon_api::widget` y
+  `xtop_widget_replay` por el módulo de replay interno, y añadidos
+  `wasmi = "2"` y `wat = "1"` como dependencia de desarrollo. Eliminadas las
+  dependencias restantes del ecosistema (`xtop-extension-api`,
+  `xtop-extension-mcp`, `xtop-plugin-samurai`, `xtop-effect-api`,
+  `xtop-effect-fade`, `xtop-plugin-wasm`, `xtop-plugin-external`), todas las
+  features opcionales (`default = []`) y cualquier sección `[patch]`.
+  Eliminado `core/state/extension_host.rs` y el comando `xtop mcp`
+  explícito de addon/runtime pendiente y el host de efectos solo usa addons
+  instalados. `cargo tree` solo contiene los crates de API publicados más
+  `xtop-addon-api`.
+- Dependencias y publicación (estado histórico de entonces): el kernel solo
+  enlazaba los contratos publicados `xtop-plugin-api 0.1.1` y
+  `xtop-widget-api 0.1.1`, más `xtop-addon-api 0.1.1` (sin publicar;
+  versión + ruta). El dry-run de `xtop-addon-api` pasaba y el de
+  `xtop-cli 0.1.2` solo fallaba porque `xtop-addon-api 0.1.1` aún no estaba
+  en crates.io; tras publicar el contrato de addons, `xtop-cli 0.1.2` era la
+  única publicación restante. Hoy `xtop-cli 0.1.2` y las cuatro APIs `0.1.1`
+  están publicados, y no existe `xtop-addon-api`.
+- Los layouts embebidos se limitan a uno:
+  `bootstrap::base_layout_defs` construye `Base` como un único nodo del
+  widget `base` y `bootstrap::load_layout_defs` fusiona encima los layouts
+  descargados/de usuario (sobrescriben por nombre, con el layout embebido
+  primero/fallback). La base solo incluye el tema `x` y nunca elimina temas
+  de usuario. Dashboard y los presets Detail son addons del catálogo; los
+  demás nombres de widget quedan sin resolver hasta que un addon de widget
+  o un plugin los proporcione (los widgets de plugin mantienen precedencia).
+- Movida la composición a `src/bootstrap.rs`: `core` ya no conoce
+  adaptadores concretos; proveedores, plugins, extensiones y efectos se
+  ensamblan en la raíz.
+- Roto el ciclo `core::state` <-> `core::plugins`: los métodos de
+  `PluginManager` reciben `&mut dyn HostState` y las implementaciones de
+  `HostState`/`ExtensionHost` para `AppState` viven en
+  `core/state/{host,extension_host}.rs`.
+- `CompositeProvider::snapshot` rellena `disk_io`, `batteries`, `gpus` y
+  `sys_info` vacíos con los extras.
+- `SinfProvider::try_new()` propaga errores (el bootstrap y la CLI incluidos);
+  `new()` queda para tests. El filtrado y la ordenación de procesos se
+  comparten en `core/state/process_query.rs`.
+- Árbol del provider: `provider/details/`, `provider/system_info.rs` y
+  `provider/snapshot/{gpu,disk_io}.rs`, con ficheros de 100 líneas como
+  máximo. Baterías, respaldo de montaje y GPU se cachean en cadencia lenta;
+  los detalles por CPU se emparejan por `cpu_index`; `SystemDetails.memory`
+  solo se publica con datos significativos y los detalles de proceso solo
+  incluyen procesos realmente detallados. Purgadas features de `windows-sys`.
+- Estado: árbol `core/state/app/{mod,plugins,settings,tick,processes,ui}.rs`;
+  tests de manager y contraste en ficheros aparte. Ayudantes de plataforma
+  de la CLI en `cli/platform/` e instaladores por SO en
+  `commands/update/platform/`; el actualizador pasa el instalador por stdin
+  (sin script temporal) y en Windows devuelve un error de elevación en vez
+  de usar `sudo`.
+- CI y la compuerta de release usan cargo con `--locked` (el `Cargo.lock`
+  versionado es autoritativo) en una matriz ubuntu/macos/windows; el smoke
+  de release ejecuta `status --json`. La auditoría añade
+  `plugins -> state = 0`, adaptadores concretos en `core = 0` y API/`cfg`
+  de sistema operativo fuera de `platform/` = 0, avisa por encima de 250
+  líneas y falla por encima de 500.
+- Widgets, plugins y api divididos en módulos (ficheros de producción de
+  300 líneas como máximo, tests aparte): contrato wasm dividido, límites de
+  payload de guest, sin `Process.environ` en guest, fixture de contrato
+  dorado, guarda de destructuring exhaustivo y modelo de api por módulos.
+- Sustituida la dependencia `sysinfo` del kernel por `sinf` y renombrada el
+  área del provider a `core/providers/sinf` (`SinfProvider`).
+- Governor/temperatura por núcleo/potencia del paquete desde
+  `System::cpu_details()`, GPU desde `sinf::gpu::Gpus`, opciones de montaje
+  desde `Disk::mount_options()`, IPs desde `NetworkData::ip_networks()` y
+  nombres de usuario desde `sinf::user::Users`; las sondas de plataforma
+  quedan como respaldo.
+- Corregidos los tiempos de inicio de proceso (sinf devuelve epoch) y los
+  contadores de red/disco (acumulados `total_*` frente a deltas por
+  refresh), restaurando las tasas reales.
+- Añadido `SystemSnapshot::details` (`SystemDetails`) con memoria extendida
+  (buffers/caché/compartida/slab, PSI, zram, NUMA), disco (tipo, inodos,
+  salud SMART, particiones), red (MAC, SSID/señal wireless) y datos por
+  proceso (I/O, prioridad/nice, afinidad, contexto de seguridad, cgroups,
+  uso TCP, tipo de hilo, ficheros abiertos, namespaces).
+- Nuevos comandos `xtop hardware` y `xtop connections`, secciones
+  `status routes|dns` y JSON extendido en `status`/`processes`.
+- La TUI de memoria, red y almacenamiento muestra caché/PSI, SSID/señal y
+  tipo/inodos cuando están disponibles.
+- Dividido `core/providers/sinf` en un árbol de ficheros pequeños:
+  `provider/` (construcción, refresh, tasas, consultas, snapshot e
+  implementación del trait) y `details/` (común, memoria, discos, uso de
+  disco, redes, procesos), con cada fichero en 100 líneas o menos.
+- Movido el código de terminal específico de cada SO de la TUI a
+  `tui/platform/` (`unix`, `windows`, `fallback`); `tui/terminal.rs` es
+  ahora una fachada libre de `cfg`.
+- Purgadas las sondas de plataforma: sinf cubre los detalles de CPU, las
+  IPs de las interfaces, los hilos, las opciones de montaje en
+  Linux/Windows y los usuarios, así que solo quedan las baterías
+  (Linux/macOS/Windows), el respaldo GPU compartido por nvidia-smi más
+  sysfs en Linux, las opciones de montaje de macOS y el mapeo SID→RID de
+  usuarios en Windows.
+- Reducido el árbol `core/providers/sinf/platform/` a `mod.rs`, `shared/`,
+  `linux/`, `macos/`, `windows/` y `fallback.rs`.
+- Añadidos fixtures de verificación para un plugin de proceso de código
+  fuente, un patch de frame de efecto y un módulo widget `wasm_v1` que se
+  instala, carga y ejecuta. La CI está en verde (118 tests antes de los
+  cambios de base nativa) y el host WASM de plugins se inspeccionó
+  correctamente con el módulo de ejemplo en caché.
+
 ## [0.1.0] - 2026-09-04
 
 Nota de política de versiones: el ecosistema sigue en una fase temprana —

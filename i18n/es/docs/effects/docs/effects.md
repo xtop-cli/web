@@ -1,9 +1,14 @@
 # Catálogo de efectos
 
-Efectos de frame integrados que distribuye este repositorio. Todos ellos
-implementan el contrato de `xtop-effect-api` (ver `docs/write-effect.md`
-para la guía de autoría y el contrato del host). El catálogo es aditivo: un
-crate por efecto, una fila por efecto.
+Efectos de frame legacy en tiempo de compilación que distribuye este
+repositorio. Todos ellos implementan el contrato de `xtop-effect-api` (ver
+`docs/write-effect.md` para la guía de autoría y el contrato del host). El
+catálogo es aditivo: un crate por efecto, una fila por efecto.
+
+Estos crates son referencias en tiempo de compilación para hosts que embeban
+el contrato; el kernel estándar no enlaza ninguno. Los addons de efecto
+runtime son procesos `process_json_v1` instalados con `xtop effect install` y
+seleccionados por la clave persistida `effect`.
 
 ## Fade (`xtop-effect-fade`, id del manifest `fade`)
 
@@ -53,11 +58,9 @@ ventana y buffers vacíos.
 
 ## Nota de integración
 
-El kernel (repo `xtop`) cablea los efectos integrados en su pipeline de
-renderizado detrás de una feature opcional `effects` (ROADMAP del ecosistema
-M5.3, entregado con el hito del kernel): la closure de dibujo aplica el
-`on_frame` del efecto activo al buffer después del layout y antes del flush
-del terminal, pasando el tiempo transcurrido desde que el efecto empezó.
-Hasta que ese cableado aterrice, este repositorio compila y hace test de
-forma independiente contra el crate de contrato `xtop-effect-api`; nada de
-aquí depende del kernel.
+El kernel (repo `xtop`) no tiene feature `effects` ni enlaza
+`xtop-effect-fade` o `xtop-effect-api`. La clave de configuración `effect`
+selecciona un addon de efecto runtime `process_json_v1` instalado; la TUI
+envía una petición `frame` por frame renderizado y aplica el `EffectPatch`
+devuelto. Este repositorio compila y hace test de forma independiente contra
+el crate de contrato `xtop-effect-api`; nada de aquí depende del kernel.

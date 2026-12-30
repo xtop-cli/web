@@ -16,8 +16,9 @@ En primer lugar, gracias por considerar contribuir a `xtop`. Personas como tú h
 1. Haz un fork del repositorio y crea tu rama desde `main`.
 2. Asegúrate de tener instaladas las dependencias necesarias (Rust y Cargo).
 3. Haz tus cambios y pruébalos localmente con `cargo run`.
-4. Ejecuta `cargo fmt` y `cargo clippy` para garantizar la calidad y el formato del código.
-5. Crea una pull request. Asegúrate de que la descripción de la PR describa con claridad el problema y la solución. Incluye el número de issue relevante si procede.
+4. Formatea el workspace con `cargo fmt --all`.
+5. Ejecuta la compuerta local: `./scripts/ci.sh` (incluye el check de formato, clippy, tests, el build sin features por defecto y la auditoría estructural).
+6. Crea una pull request. Asegúrate de que la descripción de la PR describa con claridad el problema y la solución. Incluye el número de issue relevante si procede.
 
 ## Configuración de desarrollo
 

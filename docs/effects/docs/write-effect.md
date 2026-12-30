@@ -3,7 +3,10 @@
 How to implement a new effect against the shared contract crate
 `xtop-effect-api`, which lives in the `api` repository and is the single
 source of truth for the effect contract (DR-5 in the ecosystem ROADMAP).
-The reference implementation in this repository is `xtop-effect-fade`.
+The legacy compile-time reference implementation in this repository is
+`xtop-effect-fade`; the standard kernel does not link it. Runtime effect
+addons are `process_json_v1` processes installed with `xtop effect install`
+and selected by the persisted `effect` config key.
 
 ## The contract
 
@@ -25,13 +28,15 @@ pub trait Effect: Send + Sync {
 ```
 
 There is no registration or glue type: an effect is just a `Send + Sync`
-type implementing `Effect`. The kernel holds concrete effects behind an
-optional feature and calls the trait.
+type implementing `Effect`. The kernel no longer links concrete effect
+crates or has an `effects` feature; runtime effect addons use the
+line-delimited `frame` process protocol instead.
 
 ## Host invocation contract
 
-The kernel (`xtop`) is the host. Its obligations, as documented in the
-`xtop-effect-api` crate docs, are:
+The contract crate (`xtop-effect-api`) defines the host obligations below.
+A host that embeds an `Effect` (or an equivalent runtime addon host) must
+honor them:
 
 - `Effect::on_frame` is called on **every rendered frame**, after widgets
   and layout have been drawn into the ratatui buffer and **before** the
@@ -131,6 +136,10 @@ assert_eq!(before.content(), buffer.content());
 3. Implement `Effect`, mirror the testing pattern above, and document the
    exact visual semantics in the crate docs.
 4. Add a catalog entry in `docs/effects.md` and a row in the README table.
+5. To use it with the standard kernel without recompiling, package an
+   equivalent `process_json_v1` effect addon (manifest plus entrypoint) and
+   install it with `xtop effect install`; the Rust crate itself is the
+   compile-time reference, not a kernel dependency.
 
 Shared helper code belongs in an `effects-lib/` crate — but only once a
 second effect actually shares code with an existing one. Do not create it

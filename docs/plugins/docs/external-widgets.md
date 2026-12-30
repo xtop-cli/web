@@ -1,27 +1,38 @@
-# External runtime widgets
+# Legacy external runtime widgets
 
-`xtop-plugin-external` is an optional kernel feature that turns helper
-processes into plugin widgets. The host spawns one process per descriptor and
-exchanges **one JSON object per line** over stdin/stdout: requests
-(`manifest`, `render`, `shutdown`) go in, responses (`manifest`, `draw`,
-`log`) come out. The guest can be any program in any language with a runtime.
+> Status: **legacy**. The standard `xtop` kernel does not link this host and
+> does not spawn `xtop-wasm-host` either; its runtime widget path is the
+> `wasm` provider layer (`xtop-layers/wasm`), installed with
+> `xtop layer install wasm`. Runtime plugins, effects and extensions use
+> separate `process_json_v1` addons. This document describes the in-repo
+> helper-process host for hosts that embed it.
+
+`xtop-plugin-external` turns helper processes into plugin widgets. The host
+spawns one process per descriptor and exchanges **one JSON object per line**
+over stdin/stdout: requests (`manifest`, `render`, `shutdown`) go in,
+responses (`manifest`, `draw`, `log`) come out. The guest can be any program
+in any language with a runtime.
+
+The current kernel uses the `wasm` provider layer
+([`wasm-widgets.md`](wasm-widgets.md)) for its runtime widget path and does
+not link this crate, build it behind a Cargo feature, or spawn
+`xtop-wasm-host`. This document describes the helper-process host as
+implemented in this repository.
 
 The process runs with your user's permissions and **is** the sandbox. Use
-[WASM widgets](wasm-widgets.md) when you want an in-process,
-capability-limited guest instead.
+[WASM widgets](wasm-widgets.md) when you want a capability-limited guest
+inside the helper.
 
-## Enabling the host
+## Running the host
 
-The feature is **not** part of the default kernel build. From the kernel
-repository (`xtop/`):
+Build the crate from this repository:
 
 ```sh
-cargo build --features plugin-external
-# both runtime hosts at once:
-cargo build --features plugin-wasm,plugin-external
+cargo build --release -p xtop-plugin-external
 ```
 
-Without the feature the `external/` directory is ignored.
+The crate is not part of the kernel build; no `plugin-external` feature is
+defined by the current kernel.
 
 ## Descriptors
 
@@ -35,10 +46,12 @@ sorted):
 | macOS | `~/Library/Application Support/xtop/external/` |
 | Windows | `%APPDATA%\xtop\external\` |
 
-Set `XTOP_EXTERNAL_DIR` to override the directory entirely:
+Set `XTOP_EXTERNAL_DIR` to override the directory entirely. This applies only
+to a host that embeds `xtop-plugin-external`; the standard `xtop` binary does
+not read it:
 
 ```sh
-XTOP_EXTERNAL_DIR=/opt/xtop-widgets xtop
+XTOP_EXTERNAL_DIR=/opt/xtop-widgets <embedding-host>
 ```
 
 Descriptor fields:
@@ -97,6 +110,10 @@ Rules:
   waiting for the guest to exit on its own.
 - A malformed response line fails the current request; the host logs it once
   and keeps the last cached draw list.
+- Lines are bounded: requests (host → guest) are capped at 16 MiB and
+  responses (guest → host) at 8 MiB. An oversized response is discarded and
+  reported as an error; the last cached draw list stays on screen. Raw
+  diagnostics belong on stderr, not in oversized stdout lines.
 
 The `manifest` response must deserialize as
 [`xtop-wasm-contract::Manifest`](wasm-widgets.md#manifest): `name` is the only
@@ -158,6 +175,10 @@ the `reload` action returns an error asking for a restart.
 - [`examples/external/python-cpu-chart/`](../examples/external/python-cpu-chart/) — Python statistical chart (moving average, ±σ, percentiles).
 - [`examples/external/python-mem-regression/`](../examples/external/python-mem-regression/) — Python least-squares regression with R² and projection.
 - [`examples/external/node-clock/`](../examples/external/node-clock/) — Node.js (stdlib only).
+
+These examples are for the legacy external host. For the standard kernel,
+build a WASM widget with `xtop-wasm-guest` and install it with
+`xtop widget install`.
 
 See [`examples/external/README.md`](../examples/external/README.md) for
 descriptors, manual protocol tests with a synthetic `State`, and robustness

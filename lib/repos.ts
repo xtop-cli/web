@@ -16,10 +16,10 @@ export const REPOS: Repo[] = [
     role: "kernel",
     kind: "App",
     description: {
-      en: "The application itself: a cross-platform TUI system monitor written in Rust. Single-crate kernel with ratatui rendering, sysinfo providers and the command surface (config, themes, layouts, plugins, widgets, MCP).",
-      es: "La aplicación en sí: un monitor de sistema TUI multiplataforma escrito en Rust. Kernel de un solo crate con renderizado ratatui, providers de sysinfo y la superficie de comandos (config, temas, layouts, plugins, widgets, MCP).",
+      en: "The application itself: a cross-platform TUI system monitor written in Rust. Single-crate kernel with ratatui rendering, sinf 0.1.3 providers, protocol-only addon/layer APIs, layers, runtime addons and the full CLI.",
+      es: "La aplicación en sí: un monitor de sistema TUI multiplataforma escrito en Rust. Kernel de un solo crate con renderizado ratatui, providers de sinf 0.1.3, APIs de protocolo para addons/layers, layers, addons runtime y la CLI completa.",
     },
-    features: ["ratatui", "sysinfo", "crossterm", "Rust 1.87+"],
+    features: ["ratatui", "sinf", "crossterm", "Rust 1.95+"],
   },
   {
     key: "api",
@@ -28,10 +28,22 @@ export const REPOS: Repo[] = [
     role: "contracts",
     kind: "Workspace",
     description: {
-      en: "Pure contract crates: xtop-plugin-api, xtop-widget-api, xtop-effect-api and xtop-extension-api. The shared data model (SystemSnapshot, AlertThresholds) lives here; every other repo depends only on this one.",
-      es: "Crates de contratos puros: xtop-plugin-api, xtop-widget-api, xtop-effect-api y xtop-extension-api. Aquí vive el modelo de datos compartido (SystemSnapshot, AlertThresholds); el resto de repos solo depende de este.",
+      en: "Protocol-only APIs linked by the kernel: xtop-addon-api and xtop-layer-api (0.0.1), plus the frozen legacy author SDKs xtop-plugin-api, xtop-widget-api, xtop-effect-api and xtop-extension-api (0.1.1).",
+      es: "APIs solo de protocolo enlazadas por el kernel: xtop-addon-api y xtop-layer-api (0.0.1), más los SDKs legacy congelados xtop-plugin-api, xtop-widget-api, xtop-effect-api y xtop-extension-api (0.1.1).",
     },
-    features: ["xtop-plugin-api", "xtop-widget-api", "xtop-effect-api", "xtop-extension-api"],
+    features: ["xtop-addon-api", "xtop-layer-api", "legacy 0.1.1 SDKs"],
+  },
+  {
+    key: "xtop-layers",
+    name: "xtop-layers",
+    display: "xtop-layers",
+    role: "layers",
+    kind: "Org",
+    description: {
+      en: "Layer ecosystem: central catalog plus one repo per layer (net network monitor, dev developer monitor, wasm runtime provider, future layers). Layers add top-level commands and continuous TUI scenes through xtop-layer-api.",
+      es: "Ecosistema de layers: catálogo central más un repo por layer (net monitor de red, dev monitor de desarrollo, wasm proveedor de runtime, futuros layers). Los layers añaden comandos de nivel superior y escenas TUI continuas mediante xtop-layer-api.",
+    },
+    features: ["catalog", "net", "dev", "wasm provider"],
   },
   {
     key: "widgets",
@@ -56,6 +68,18 @@ export const REPOS: Repo[] = [
       es: "El crate xtop-layout: modelo de layout guiado por datos, loader JSONC, modos de layout y degradación por tamaño de terminal. Incluye 7 layouts de modo + 3 presets detail y la carpeta de layouts de la comunidad.",
     },
     features: ["JSONC", "splits", "modes", "presets"],
+  },
+  {
+    key: "themes",
+    name: "themes",
+    display: "themes",
+    role: "themes",
+    kind: "Assets",
+    description: {
+      en: "Official themes for xtop and the asset catalog consumed by xtop theme/layout/config download commands. Xscriptor-authored themes are GPL-3.0-or-later; other authors keep their own licenses.",
+      es: "Temas oficiales para xtop y el catálogo de assets que consumen los comandos xtop theme/layout/config download. Los temas de Xscriptor son GPL-3.0-or-later; otros autores conservan sus propias licencias.",
+    },
+    features: ["12 themes", "catalog.json", "JSONC", "GPL-3.0-or-later"],
   },
   {
     key: "plugins",
