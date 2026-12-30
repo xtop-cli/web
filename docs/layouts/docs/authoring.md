@@ -233,7 +233,7 @@ xtop layout download --all
 
 What the kernel does (`xtop/src/cli/commands/layout.rs`):
 
-1. Fetches `catalog.json` from the kernel repository (or
+1. Fetches `catalog.json` from the `xtop-cli/themes` repository (or
    `XTOP_CATALOG_URL`).
 2. Finds the layout by catalog id or display name (case-insensitive).
 3. Downloads the raw JSONC file, verifies the catalog SHA-256, validates it
@@ -245,8 +245,8 @@ Existing files are skipped unless `--force` is used.
 
 So to share a layout: put `my_layout.jsonc` into `layouts/custom/` of this
 repo (unique `"name"`, validated with `xtop layout check`), add it to
-`catalog.json` in the kernel repository with its version, author, license,
-URL and SHA-256, and open the PRs. After they land, anyone can
+`catalog.json` in the `xtop-cli/themes` repository with its version, author,
+license, URL and SHA-256, and open the PRs. After they land, anyone can
 `xtop layout download <name>`.
 
 You can equally skip the catalog: copy the file into the user layouts dir

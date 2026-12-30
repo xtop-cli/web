@@ -10,9 +10,10 @@ contract. The standard kernel links no widget pack and ships only the native
 `base` renderer, so the packs in this repository are compile-time reference
 sources (legacy host embedding), not kernel dependencies. Runtime widgets are
 separate `wasm_v1` guest modules built with `xtop-wasm-guest` from the
-plugins repository and installed with `xtop widget install`; widget names
-beyond `base` come from those runtime addons or from plugins, resolved by
-name at render time.
+plugins repository, served by the optional `wasm` provider layer
+(`xtop layer install wasm`) and installed with `xtop widget install`; widget
+names beyond `base` come from those runtime addons or from plugins, resolved
+by name at render time.
 
 ## Layout (UX9.3: one crate per widget)
 
@@ -112,4 +113,9 @@ helpers in `xtop_widget_api::glyph` — see
 
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE). User-contributed widget packs remain under the license chosen by their authors; see the license note.
+GPL-3.0-or-later. See [LICENSE](LICENSE). Xscriptor-authored material is
+GPL; contributions to this repository remain under the license chosen by
+their authors; see the license note. Third-party widget packs, WASM widgets
+and addons created outside this repository are independent works that speak
+the documented protocols and may use whatever license their authors choose;
+they are not bound by xtop's or this repository's license.

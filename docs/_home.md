@@ -7,42 +7,44 @@ faithful mirror of the `README.md` and `docs/` files of every repository —
 nothing here has been rewritten: if a repo changes, its documentation
 changes. A translated Spanish mirror lives at [/docs/es](/docs/es/).
 
-The current kernel is **`xtop-cli 0.1.2`** (branch `release/v0.1.2`,
-published on crates.io on 2026-12-11; `release/v0.1.1` is its historical
-base). It is self-contained: it has no `xtop-*` crate dependencies, does not
-link `wasmi`, and uses `sinf 0.1.1`. The base build ships the native `base`
-widget, one embedded layout (`Base`) and the embedded `x` theme
-(`default = []`).
+The local source tree is **`xtop-cli 0.1.3`** (latest published:
+`xtop-cli 0.1.2` on crates.io, 2026-12-11). It links the two protocol-only
+APIs `xtop-addon-api` and `xtop-layer-api` (`0.0.1`, published on crates.io
+2026-12-30) and `sinf 0.1.3`, and
+never links `wasmi`; the base build (`default = []`) ships the native pack,
+one embedded layout (`Base`), the embedded `x` theme, the built-in `system`
+layer, runtime addon hosting and the generic provider bridge.
 
-The four **author-facing API crates are published at `0.1.1`**:
+The four legacy **author SDKs remain at `0.1.1`**:
 `xtop-plugin-api`, `xtop-widget-api`, `xtop-effect-api` and
-`xtop-extension-api`. The kernel does not link them; it keeps internal
-copies of the same model, render contract and addon protocol. There is no
-`xtop-addon-api` crate and no fifth API. `xtop-layout` is not a public API
-and is not published: the kernel internalizes the layout model, JSONC loader
-and modes, and user layouts are JSONC files.
+`xtop-extension-api`; the kernel does not link them. `xtop-layout` is not a
+public API and is not published.
 
-Plugins, effects and extensions run as runtime `process_json_v1` addons;
-widgets run as `wasm_v1` addons served by the external `xtop-wasm-host`
-helper from the plugins repository (`XTOP_WASM_HOST`, next to `xtop`, or on
-`PATH`; if it is missing, WASM widgets are skipped). Install them with
-`xtop plugin|effect|widget|extension install` (and `list`/`remove`), or use
-the generic `xtop addon` interface.
+Layers are first-class installables (`xtop layer install|list|use|remove|info|run|config`
+and `xtop <layer> ...`): built-in `system` keeps the native pack and JSONC
+layouts; external layers (`net`, `dev`, ...) render responsive declarative
+scenes with a controlled `Draw` escape, actions, config schemas and English
+`--help` at every level. Plugins, effects, extensions and widgets run as
+`process_json_v1` processes or `wasm_v1` guests; WASM guests are routed
+through the optional `wasm` provider layer (`xtop layer install wasm`, repo
+`xtop-layers/wasm`). Without it they are skipped with a clear install hint.
+Every hand-written source, test and script/installer file is limited to 100
+physical lines (`scripts/structure.sh`, empty allowlist).
 
 | Repo | Role | Content |
 |---|---|---|
-| [`xtop`](/docs/en/xtop/) | kernel | the app: single-crate binary, self-contained, native `base` renderer and runtime addon host |
-| [`api`](/docs/en/api/) | author contracts | `xtop-plugin-api` · `xtop-widget-api` · `xtop-effect-api` · `xtop-extension-api` (`0.1.1`, not linked by the kernel) |
-| [`widgets`](/docs/en/widgets/) | renderers | compile-time reference packs over `xtop-widget-api`; runtime widgets are `wasm_v1` addons |
-| [`layouts`](/docs/en/layouts/) | arrangement | JSONC layout assets; the historical `xtop-layout` crate is neither published nor a public API, and the kernel owns the layout model and loader |
-| [`plugins`](/docs/en/plugins/) | functionality | source of `xtop-wasm-host` (`xtop-plugin-wasm`), the guest SDK and the legacy compile-time `xtop-plugin-samurai` |
-| [`extensions`](/docs/en/extensions/) | extension addons | runtime `process_json_v1` extensions plus the legacy standalone `xtop-extension-mcp` server |
-| [`effects`](/docs/en/effects/) | animation | runtime `process_json_v1` effects plus the legacy compile-time `xtop-effect-fade` reference |
+| [`xtop`](/docs/en/xtop/) | kernel | single-crate binary, native pack, `system` layer, addon/layer hosts, protocol APIs, provider bridge |
+| [`api`](/docs/en/api/) | contracts | `xtop-addon-api` · `xtop-layer-api` (`0.0.1`, linked by kernel) + legacy `0.1.1` SDKs |
+| [`xtop-layers`](/docs/en/xtop-layers/) | layers | `catalog`, `net`, `dev`, `wasm` provider (org `github.com/xtop-layers`) |
+| [`widgets`](/docs/en/widgets/) | renderers | legacy compile-time reference packs over `xtop-widget-api` |
+| [`layouts`](/docs/en/layouts/) | arrangement | JSONC layout assets; kernel owns model/loader and embeds `Base` |
+| [`themes`](/docs/en/themes/) | themes | 12 JSONC themes + `catalog.json` for downloadable themes/layouts; Xscriptor themes GPL-3.0-or-later, others keep their license |
+| [`plugins`](/docs/en/plugins/) | functionality | guest SDK/contract sources; former `xtop-wasm-host` source absorbed by the `wasm` provider |
+| [`extensions`](/docs/en/extensions/) | extension addons | runtime extension addons plus legacy standalone `xtop-extension-mcp` |
+| [`effects`](/docs/en/effects/) | animation | runtime effect addons plus legacy `xtop-effect-fade` |
 
 Samurai, the standalone MCP server, the fade effect, the widget packs and the
-compile-time plugin/widget hosts are **legacy**: the standard kernel does not
-link them. `xtop mcp`, the old compile-time ecosystem features and
-`xtop-addon-api` no longer exist.
+compile-time hosts are **legacy**: the standard kernel does not link them.
 
 ## Start here
 
@@ -76,6 +78,8 @@ If you are new to the code, the natural order is:
 | `xtop-cli/effects` | `README.md`, `docs/*.md` |
 | `xtop-cli/extensions` | `README.md`, `docs/*.md`, `extensions/xtop-extension-mcp/README.md` |
 | `xtop-cli/layouts` | `README.md`, `docs/*.md`, `layouts/custom/README.md` |
+| `xtop-cli/themes` | `README.md`, `CHANGELOG.md` |
 | `xtop-cli/plugins` | `README.md`, `docs/*.md`, `plugins/xtop-plugin-samurai/README.md`, `CHANGELOG.md` |
+| `xtop-layers/*` | `README.md`, `docs/*.md` for `catalog`, `dev`, `net`, `wasm` |
 | `xtop-cli/widgets` | `README.md`, `docs/*.md`, `custom/README.md` |
 | `xtop-cli/xtop` | `README.md`, `docs/*.md` (including `commands.md` and `core.md`), `ROADMAP.md`, `CHANGELOG.md`, `CONTRIBUTING.md` |

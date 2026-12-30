@@ -226,9 +226,10 @@ repository. To run a widget in the standard kernel:
    wasm32-unknown-unknown`) or
    `--binary <url> --manifest <path|url> [--sha256 <hex>]`.
 4. `xtop widget list` lists installed widget addons; `xtop widget remove
-   <id>` removes one. WASM widgets need the external `xtop-wasm-host`
-   helper (discovered through `XTOP_WASM_HOST`, next to `xtop`, or on
-   `PATH`).
+   <id>` removes one. WASM widgets need the optional `wasm` provider layer
+   (`xtop layer install wasm`, source in `xtop-layers/wasm`); the kernel
+   reports `no runtime provider for 'wasm'` when it is missing. The legacy
+   `xtop-wasm-host` helper is not used by current kernels.
 
 The kernel never edits its own `Cargo.toml`, pack table or source, and it
 does not have a compile-time `widget install` or `widget scaffold` path.

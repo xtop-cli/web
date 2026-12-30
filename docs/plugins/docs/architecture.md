@@ -76,24 +76,22 @@ lines of agent status. For the widget to appear the plugin must be enabled
 widget named `samurai`; a host that loads the plugin renders plugin widgets
 ahead of its internal renderers.
 
-## Runtime widget host: `xtop-wasm-host`
+## Runtime widget host: `xtop-wasm-host` (legacy)
 
-`xtop-plugin-wasm` also builds the external `xtop-wasm-host` binary. It is
-the helper the kernel uses for `wasm_v1` widget addons; the kernel does not
-link this crate or wasmi.
+`xtop-plugin-wasm` also builds the external `xtop-wasm-host` binary. This
+was the old helper for `wasm_v1` widget addons; the current kernel routes
+them through the optional `wasm` provider layer (`xtop-layers/wasm`,
+installed with `xtop layer install wasm`) and does not link this crate, link
+wasmi, or invoke `xtop-wasm-host`.
 
-- **Build**: `cargo build --release -p xtop-plugin-wasm` produces
-  `target/release/xtop-wasm-host`.
-- **Install**: copy the binary next to `xtop` or into a directory on `PATH`.
-  `XTOP_WASM_HOST` overrides the path. The kernel checks that environment
-  variable, then the directory of the running `xtop` binary, then `PATH`.
-  When no helper is found, it logs one warning and skips WASM widgets.
-- **Use**: the kernel runs `xtop-wasm-host <module.wasm>` per widget and
-  talks line-delimited JSON over stdin/stdout. Requests are `manifest`,
-  `render` (with a `State`) and `shutdown`; responses are `manifest`,
-  `draw` (with the draw-list ops) and `log`. The wire types are
-  `xtop-wasm-contract`; the sandbox (fuel, memory cap, `host.log` import,
-  clipping, hot reload) lives inside the helper.
+- **Legacy build**: `cargo build --release -p xtop-plugin-wasm` produces
+  `target/release/xtop-wasm-host` for standalone inspection/tests.
+- **Current install**: `xtop layer install wasm`; the provider serves guest
+  requests over the generic provider bridge. Without it the kernel reports
+  `no runtime provider for 'wasm'; install one with 'xtop layer install wasm'`.
+- **Wire**: guests still export the same ABI and use the
+  `xtop-wasm-contract` types; the sandbox (fuel, memory cap, `host.log`,
+  clipping, hot reload) lives in the provider.
 
 See [wasm-widgets.md](wasm-widgets.md) for the guest ABI, state/draw-list
 shapes and operational details.

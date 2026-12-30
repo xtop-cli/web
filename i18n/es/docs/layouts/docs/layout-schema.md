@@ -22,7 +22,7 @@ parser, así que es autoritativo para los colaboradores y para el comando
   ficheros de esa carpeta son assets del catálogo descargados al directorio
   de layouts del usuario. La fuente histórica del crate `xtop-layout` todavía
   embebe un default `Dashboard`, pero el kernel no enlaza ese crate.
-- El catálogo oficial (`xtop/catalog.json`) registra el id, nombre visible,
+- El catálogo oficial (`xtop-cli/themes/catalog.json`) registra el id, nombre visible,
   categoría, versión, autor, licencia, URL y SHA-256 de cada fichero.
 - Los layouts de usuario viven en el directorio de configuración de la
   plataforma bajo `layouts/` — ver `docs/authoring.md` para las rutas

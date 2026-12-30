@@ -5,10 +5,13 @@ this repo's code and in the kernel sources referenced below.
 
 ## ADR-001 — Runtime widget hosts: opt-in WASM and external processes behind one draw-list contract
 
-**Status.** Historical; partly superseded on 2026-12-11. The current kernel
-links neither host and has no `plugin-wasm`/`plugin-external` features: it
-ships only the external `xtop-wasm-host` client and spawns the helper for
-`wasm_v1` widget addons. The deferred alternative (native ABI discovery of
+**Status.** Historical; superseded for the kernel by the `wasm` provider
+layer. The current kernel links neither host and has no
+`plugin-wasm`/`plugin-external` features: it routes `wasm_v1` widget addons
+through the generic provider bridge to the optional `wasm` provider layer
+(`xtop-layers/wasm`, installed with `xtop layer install wasm`). The
+`xtop-wasm-host` helper in this repository remains as legacy standalone
+inspection code. The deferred alternative (native ABI discovery of
 `xtop-plugin-*` in config dirs) stays in the kernel ROADMAP §7.
 
 ### Context

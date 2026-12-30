@@ -431,15 +431,17 @@ reset accidental.
 
 ### Catálogo y metadatos instalados
 
-El catálogo oficial es `catalog.json` en la raíz del repositorio
-`github.com/xtop-cli/xtop`. Cada entrada lleva:
+El catálogo oficial es `catalog.json` en el repositorio
+`github.com/xtop-cli/themes`. Las entradas de tema apuntan a los JSONC de
+`themes/` en ese repositorio; las de layout apuntan a `xtop-cli/layouts` (y
+al layout base embebido en el kernel cuando aplica). Cada entrada lleva:
 
 - `id` y `name` visible;
 - `version`, `author` y `license`;
 - `file` (nombre de destino seguro), `url` (URL raw del asset) y `sha256`.
 
 La URL por defecto del catálogo es
-`https://raw.githubusercontent.com/xtop-cli/xtop/main/catalog.json`. Define
+`https://raw.githubusercontent.com/xtop-cli/themes/main/catalog.json`. Define
 `XTOP_CATALOG_URL` para usar un fichero local, un mirror o un catálogo de
 pruebas.
 

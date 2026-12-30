@@ -215,8 +215,10 @@ autor, licencia y checksum) se registran en <code>assets.json</code> junto a
 <code>config.json</code>.</p>
 
 <p>Para restaurar explícitamente el fichero del tema base, ejecuta
-<code>xtop --gen-config</code>. Las fuentes JSONC también viven en el
-repositorio bajo <code>assets/themes/</code>.</p>
+<code>xtop --gen-config</code>. Las fuentes JSONC de los temas descargables
+viven en el repositorio <code>xtop-cli/themes</code> bajo <code>themes/</code>;
+solo la semilla base <code>x</code> permanece en este repositorio en
+<code>assets/themes/x.jsonc</code>.</p>
 
 <p><strong>Temas disponibles:</strong> <code>x</code>, <code>berlin</code>, <code>bogota</code>,
 <code>helsinki</code>, <code>lahabana</code>, <code>london</code>, <code>madrid</code>,

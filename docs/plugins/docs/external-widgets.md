@@ -1,9 +1,11 @@
 # Legacy external runtime widgets
 
-> Status: **legacy**. The standard `xtop` kernel does not link this host. Its
-> runtime widget path is the external `xtop-wasm-host` helper; runtime
-> plugins, effects and extensions use separate `process_json_v1` addons. This
-> document describes the in-repo helper-process host for hosts that embed it.
+> Status: **legacy**. The standard `xtop` kernel does not link this host and
+> does not spawn `xtop-wasm-host` either; its runtime widget path is the
+> `wasm` provider layer (`xtop-layers/wasm`), installed with
+> `xtop layer install wasm`. Runtime plugins, effects and extensions use
+> separate `process_json_v1` addons. This document describes the in-repo
+> helper-process host for hosts that embed it.
 
 `xtop-plugin-external` turns helper processes into plugin widgets. The host
 spawns one process per descriptor and exchanges **one JSON object per line**
@@ -11,9 +13,10 @@ over stdin/stdout: requests (`manifest`, `render`, `shutdown`) go in,
 responses (`manifest`, `draw`, `log`) come out. The guest can be any program
 in any language with a runtime.
 
-The current kernel uses the external [`xtop-wasm-host`](wasm-widgets.md)
-helper for its runtime widget path and does not link this crate or build it
-behind a Cargo feature. This document describes the helper-process host as
+The current kernel uses the `wasm` provider layer
+([`wasm-widgets.md`](wasm-widgets.md)) for its runtime widget path and does
+not link this crate, build it behind a Cargo feature, or spawn
+`xtop-wasm-host`. This document describes the helper-process host as
 implemented in this repository.
 
 The process runs with your user's permissions and **is** the sandbox. Use

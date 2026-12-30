@@ -108,4 +108,9 @@ kernel decides which renderer each name maps to at render time.
 
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE). User-contributed layouts remain under the license chosen by their authors; see the license note.
+GPL-3.0-or-later. See [LICENSE](LICENSE). Xscriptor-authored material is
+GPL; contributions to this repository remain under the license chosen by
+their authors; see the license note. Third-party layouts and addons created
+outside this repository are independent works installed as data files and
+may use whatever license their authors choose; they are not bound by xtop's
+or this repository's license.

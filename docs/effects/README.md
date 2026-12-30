@@ -51,15 +51,12 @@ cargo test --workspace
 cargo doc --workspace --no-deps
 ```
 
-During active development all repos live side by side. The four API crates
-are published at `0.1.1` on crates.io; the committed manifest still declares
-`xtop-effect-api` as a floating git dependency
-(`{ git = "https://github.com/xtop-cli/api" }`, shared
-`[workspace.dependencies]`), so pinning it to the published release remains a
-follow-up. To compile against the local `api` checkout instead, temporarily
-point that dependency at `../api/crates/effect-api` (a path relative to this
-repo), run the commands above, then restore the git form and delete the
-generated `Cargo.lock` (the repo ignores it by design).
+The committed manifest pins the published, frozen legacy contract
+`xtop-effect-api = "0.1.1"` from crates.io. During active development you can
+temporarily point that dependency at `../api/crates/effect-api` (a path
+relative to this repo), run the commands above, then restore the version
+requirement and delete any generated `Cargo.lock` (the repo ignores it by
+design).
 
 ## Local CI
 
@@ -72,4 +69,9 @@ Stages: `fmt` | `clippy` | `check` | `test`.
 
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE). User contributions remain under the license chosen by their authors; see the license note.
+GPL-3.0-or-later. See [LICENSE](LICENSE). Xscriptor-authored material is
+GPL; contributions to this repository remain under the license chosen by
+their authors; see the license note. Third-party effects and addons created
+outside this repository are independent works that speak the documented
+protocols and may use whatever license their authors choose; they are not
+bound by xtop's or this repository's license.

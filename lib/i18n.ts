@@ -68,6 +68,7 @@ export interface Copy {
   meta: { title: string; description: string };
   header: {
     home: string;
+    benchmarks: string;
     docs: string;
     github: string;
     switchTo: string;
@@ -96,6 +97,22 @@ export interface Copy {
     title: string;
     note: string;
     items: PreviewCopy[];
+  };
+  benchmarks: {
+    kicker: string;
+    title: string;
+    note: string;
+    tuiTitle: string;
+    tuiNote: string;
+    cliSnapshotTitle: string;
+    cliSnapshotNote: string;
+    cliVersionTitle: string;
+    takeawaysTitle: string;
+    takeaways: { label: string; value: string }[];
+    footprintTitle: string;
+    footprintNote: string;
+    footnote: string;
+    docsLink: string;
   };
   palettes: {
     kicker: string;
@@ -159,6 +176,7 @@ const ES: Copy = {
   },
   header: {
     home: "Inicio",
+    benchmarks: "Benchmarks",
     docs: "Docs",
     github: "GitHub",
     switchTo: "Switch to English",
@@ -259,6 +277,28 @@ const ES: Copy = {
       { cap: "xtop en Windows", badge: "monitor de sistema" },
       { cap: "xtop en Windows", badge: "monitor de sistema" },
     ],
+  },
+  benchmarks: {
+    kicker: "benchmarks",
+    title: "Rendimiento medido",
+    note: "Tablas comparativas de xtop frente a monitores de recursos populares (btop, htop, bottom, glances, bpytop, bashtop, top) en X Linux. Documento completo y metodología en [docs/benchmarks.md](/docs/en/xtop/docs/benchmarks/).",
+    tuiTitle: "TUI — arranque y estado estable",
+    tuiNote: "Primer contenido ms (med / media / p95), CPU sostenido % (med / media), RSS MiB (med / media / p95).",
+    cliSnapshotTitle: "Snapshots one-shot",
+    cliSnapshotNote: "Tiempo de pared, CPU y RSS por comando. Las rutas rápidas de xtop evitan el warmup de 200 ms.",
+    cliVersionTitle: "Arranque CLI (--version)",
+    takeawaysTitle: "Claves",
+    takeaways: [
+      { label: "Primer contenido TUI", value: "btop 17.9 ms; bottom 25.8 ms; htop 44.9 ms; xtop 61.9 ms; bashtop 93.2 ms; glances 137.5 ms; top 215.9 ms; bpytop 216.2 ms" },
+      { label: "RSS estable más bajo", value: "top 5.71 MiB; htop 7.70 MiB; xtop 8.57 MiB; bottom 14.96 MiB; bashtop 32.38 MiB; btop 32.82 MiB; bpytop 49.07 MiB; glances 51.52 MiB" },
+      { label: "Snapshot completo xtop", value: "status --json 265.1 ms / 57.1 ms CPU / 7.6 MiB (incluye warmup de 200 ms); processes --json 263.2 ms" },
+      { label: "Snapshots comparables", value: "top -b -n 1 215.6 ms; glances --stdout-json 2155.7 ms; xtop status memory 1.3 ms; info 1.0 ms" },
+      { label: "Huella", value: "xtop 6.05 MiB; btop 1.56 MiB; htop 395.2 KiB; bottom 5.33 MiB; glances 7.15 MiB + 22.0 MiB Python deps" },
+    ],
+    footprintTitle: "Huella",
+    footprintNote: "Tamaño comprimido, instalado y ejecutable. Paquetes extraídos en /tmp, sin instalar nada en el sistema.",
+    footnote: "Primer contenido = primeros ≥4 caracteres visibles tras limpiar ANSI; CPU/RSS sostenidos = ventana de 2 s tras 2 s de asentamiento; CLI = 5 ejecuciones con HOME/XDG/TMPDIR aislados. Host compartido con carga alta: comparar medianas/ratios, no milisegundos absolutos. Limitaciones y método completo en el documento.",
+    docsLink: "Ver documento completo de benchmarks",
   },
   palettes: {
     kicker: "colors",
@@ -363,6 +403,7 @@ const EN: Copy = {
   },
   header: {
     home: "Home",
+    benchmarks: "Benchmarks",
     docs: "Docs",
     github: "GitHub",
     switchTo: "Cambiar a español",
@@ -463,6 +504,28 @@ const EN: Copy = {
       { cap: "xtop on Windows", badge: "system monitor" },
       { cap: "xtop on Windows", badge: "system monitor" },
     ],
+  },
+  benchmarks: {
+    kicker: "benchmarks",
+    title: "Measured performance",
+    note: "Head-to-head tables against popular resource monitors (btop, htop, bottom, glances, bpytop, bashtop, top) on X Linux. Full document and methodology in [docs/benchmarks.md](/docs/en/xtop/docs/benchmarks/).",
+    tuiTitle: "TUI — startup and steady state",
+    tuiNote: "First content ms (med / mean / p95), steady CPU % (med / mean), RSS MiB (med / mean / p95).",
+    cliSnapshotTitle: "One-shot snapshots",
+    cliSnapshotNote: "Wall time, CPU and RSS per command. xtop quick paths avoid the 200 ms CPU warm-up.",
+    cliVersionTitle: "CLI startup (--version)",
+    takeawaysTitle: "Takeaways",
+    takeaways: [
+      { label: "TUI first content", value: "btop 17.9 ms; bottom 25.8 ms; htop 44.9 ms; xtop 61.9 ms; bashtop 93.2 ms; glances 137.5 ms; top 215.9 ms; bpytop 216.2 ms" },
+      { label: "Lowest steady RSS", value: "top 5.71 MiB; htop 7.70 MiB; xtop 8.57 MiB; bottom 14.96 MiB; bashtop 32.38 MiB; btop 32.82 MiB; bpytop 49.07 MiB; glances 51.52 MiB" },
+      { label: "Full xtop snapshot", value: "status --json 265.1 ms / 57.1 ms CPU / 7.6 MiB (includes 200 ms warm-up); processes --json 263.2 ms" },
+      { label: "Comparable snapshots", value: "top -b -n 1 215.6 ms; glances --stdout-json 2155.7 ms; xtop status memory 1.3 ms; info 1.0 ms" },
+      { label: "Footprint", value: "xtop 6.05 MiB; btop 1.56 MiB; htop 395.2 KiB; bottom 5.33 MiB; glances 7.15 MiB + 22.0 MiB Python deps" },
+    ],
+    footprintTitle: "Footprint",
+    footprintNote: "Compressed, installed and executable sizes. Packages extracted under /tmp; nothing installed on the system.",
+    footnote: "First content = first ≥4 visible non-space characters after ANSI stripping; steady CPU/RSS = 2 s window after 2 s settle; CLI = 5 runs with isolated HOME/XDG/TMPDIR. Shared host under load: compare medians/ratios, not absolute milliseconds. Full methodology and limitations are in the document.",
+    docsLink: "Full benchmark document",
   },
   palettes: {
     kicker: "colors",

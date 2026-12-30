@@ -2,12 +2,12 @@
 
 Los layouts de esta carpeta **no se compilan en el binario**: son layouts extra
 que cualquiera puede instalar o compartir. Cada fichero aquí tiene una entrada
-correspondiente en el `catalog.json` oficial del repositorio del kernel, así
-que se puede instalar por nombre.
+correspondiente en el `catalog.json` oficial del repositorio
+`xtop-cli/themes`, así que se puede instalar por nombre.
 
 - Suelta un fichero de layout aquí, añade su entrada de catálogo en el
-  repositorio del kernel (versión, autor, licencia, URL y SHA-256) y abre ambos
-  PRs.
+  repositorio `xtop-cli/themes` (versión, autor, licencia, URL y SHA-256) y
+  abre ambos PRs.
 - Cada fichero debe seguir el formato de layout (ver el `README.md` raíz y el
   esquema formal en `docs/layout-schema.md`) y usar un `"name"` único (no
   colisiones con los nombres de `default/` ni con otros ficheros de aquí).

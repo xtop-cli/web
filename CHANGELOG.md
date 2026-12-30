@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-30
+
+- Synced all documentation mirrors (xtop, api, layouts, plugins, widgets,
+  effects, extensions, themes and xtop-layers) for the local 0.1.3 kernel,
+  protocol APIs 0.0.1, layers, wasm provider, license clarifications and
+  publication state.
+- Added the themes repository mirror and the xtop benchmark document.
+- Added the home-page Benchmarks section with TUI, CLI, snapshot and
+  footprint tables, plus a nav link; Spanish and English copy included.
+
 ## 2026-12-11
 
 - Synced all English and Spanish docs to `xtop-cli 0.1.2` (published on

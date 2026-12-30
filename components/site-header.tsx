@@ -69,6 +69,9 @@ export default function SiteHeader({ current }: { current?: "home" | "docs" }) {
           >
             {c.header.home}
           </Link>
+          <a className="nav-link" href={`${homeHref}#benchmarks`} onClick={close}>
+            {c.header.benchmarks}
+          </a>
           <Link
             className="nav-link"
             href={docsHref}

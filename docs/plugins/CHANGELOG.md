@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-11
+
+- Added the external `xtop-wasm-host` binary to `xtop-plugin-wasm`
+  (`serve_module` plus a `[[bin]]` target). Kernel `xtop-cli 0.1.2` spawns
+  it for `wasm_v1` widget addons and no longer links `wasmi`.
+- Marked the compile-time samurai plugin, the `xtop-plugin-external` helper
+  host and the old kernel host integration as legacy. The WASM contract,
+  guest SDK, replay crate and host binary remain the supported pieces.
+
 ## 0.1.1 - 2026-12-09
 
 - `xtop-wasm-contract`: `Snapshot` gains `details` with the sinf extended

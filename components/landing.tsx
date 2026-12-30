@@ -4,6 +4,7 @@ import { PALETTES, PALETTE_ROLES } from "@/lib/palettes";
 import { REPOS, GITHUB_ORG } from "@/lib/repos";
 import { ASSET_PREFIX, asset } from "@/lib/asset";
 import { COPY, type Locale } from "@/lib/i18n";
+import BenchmarksSection from "./benchmarks-section";
 
 const P = ASSET_PREFIX;
 
@@ -298,6 +299,8 @@ export default function Landing({ lang }: { lang: Locale }) {
           </p>
         </div>
       </section>
+
+      <BenchmarksSection lang={lang} />
 
       {/* ============ ECOSYSTEM ============ */}
       <section className="section" style={{ paddingTop: 0 }}>

@@ -21,8 +21,8 @@ contributors and for the kernel's `xtop layout check` command.
   downloaded into the user layouts directory. The historical `xtop-layout`
   crate source still embeds a `Dashboard` default, but the kernel does not link
   that crate.
-- The official catalog (`xtop/catalog.json`) records each file's id, display
-  name, category, version, author, license, URL and SHA-256.
+- The official catalog (`xtop-cli/themes/catalog.json`) records each file's
+  id, display name, category, version, author, license, URL and SHA-256.
 - User layouts live in the platform config dir under `layouts/` — see
   `docs/authoring.md` for the concrete paths per platform.
 - The kernel's internal loader reads every `*.json`/`*.jsonc` entry; files

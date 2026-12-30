@@ -2,11 +2,11 @@
 
 Layouts in this folder are **not built into the binary**: they are extra
 layouts anyone can install or share. Every file here has a corresponding
-entry in the official `catalog.json` in the kernel repository, so it can be
-installed by name.
+entry in the official `catalog.json` in the `xtop-cli/themes` repository, so
+it can be installed by name.
 
-- Drop a layout file here, add its catalog entry in the kernel repository
-  (version, author, license, URL and SHA-256), and open both PRs.
+- Drop a layout file here, add its catalog entry in the `xtop-cli/themes`
+  repository (version, author, license, URL and SHA-256), and open both PRs.
 - Every file must follow the layout format (see the root `README.md` and the
   formal schema in `docs/layout-schema.md`) and use a unique `"name"` (do
   not collide with the `default/` names or with other files here).
@@ -51,8 +51,9 @@ Some layouts here target **runtime widgets** instead of a compile-time pack:
 
 The `wasm-*` guests are the standard runtime path: build them with
 `xtop-wasm-guest`, package a `kind = widget` / `protocol = wasm_v1` addon and
-install it with `xtop widget install`, plus the external `xtop-wasm-host`
-helper. The `lua-*`, `py-*` and node helpers target the **legacy**
+install it with `xtop widget install`, with the optional `wasm` provider
+layer installed via `xtop layer install wasm` (source in `xtop-layers/wasm`).
+The `lua-*`, `py-*` and node helpers target the **legacy**
 `xtop-plugin-external` host, which the standard kernel does not link; those
 names only resolve with a host that embeds it. Without the widgets, the
 referenced names render empty areas and the kernel warns once per unknown
