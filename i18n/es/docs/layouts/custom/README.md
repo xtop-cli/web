@@ -24,11 +24,11 @@ del usuario y se carga en el siguiente arranque de la TUI (y pasa a formar
 parte de la paleta de layouts `l`):
 
 ```sh
-# 1. Obtener e instalar desde el catálogo oficial:
-xtop layout download <name>       # o el alias más antiguo: xtop layout install <name>
+# 1. Fetch and install from the official catalog:
+xtop layout download <name>       # or the older alias: xtop layout install <name>
 
-# 2. ...o copiar el fichero tú mismo:
-mkdir -p ~/.config/xtop/layouts          # Linux; ver docs/authoring.md para macOS/Windows
+# 2. ...or copy the file yourself:
+mkdir -p ~/.config/xtop/layouts          # Linux; see docs/authoring.md for macOS/Windows
 cp my_layout.jsonc ~/.config/xtop/layouts/
 ```
 
@@ -54,8 +54,9 @@ pack en tiempo de compilación:
 
 Los invitados `wasm-*` son la ruta runtime estándar: constrúyelos con
 `xtop-wasm-guest`, empaqueta un addon `kind = widget` / `protocol = wasm_v1` e
-instálalo con `xtop widget install`, junto con el helper externo
-`xtop-wasm-host`. Los helpers `lua-*`, `py-*` y node apuntan al host **legacy**
+instálalo con `xtop widget install`, con la capa proveedora opcional `wasm`
+instalada mediante `xtop layer install wasm` (fuente en `xtop-layers/wasm`).
+Los helpers `lua-*`, `py-*` y node apuntan al host **legacy**
 `xtop-plugin-external`, que el kernel estándar no enlaza; esos nombres solo
 resuelven con un host que lo embeba. Sin los widgets, los nombres referenciados
 dejan áreas vacías y el kernel avisa una vez por nombre desconocido; consulta

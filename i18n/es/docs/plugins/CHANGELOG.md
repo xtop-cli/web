@@ -1,17 +1,50 @@
 # Registro de cambios
 
-> Nota: este changelog es un registro histórico. Las entradas describen el
-> estado de cada momento, incluidas features de kernel y hosts que ya no se
-> enlazan. El estado vigente está en el README y en `docs/wasm-widgets.md`.
+## 2026-12-11
+
+- Añadido el binario externo `xtop-wasm-host` a `xtop-plugin-wasm`
+  (`serve_module` más un target `[[bin]]`). El kernel `xtop-cli 0.1.2` lo
+  lanza para addons de widget `wasm_v1` y ya no enlaza `wasmi`.
+- Marcados como legacy el plugin samurai en tiempo de compilación, el host de
+  procesos auxiliares `xtop-plugin-external` y la antigua integración del host
+  en el kernel. El contrato WASM, el SDK de invitados, el crate de replay y el
+  binario del host siguen siendo las piezas soportadas.
 
 ## 0.1.1 - 2026-12-09
 
-- `xtop-wasm-contract`: `Snapshot` gana `details` con los datos extendidos
-  de sinf (memoria, disco SMART/inodos/particiones, red wireless/MAC,
-  proceso I/O/prioridad/seguridad/cgroups/TCP y rutas/DNS).
-- `xtop-widget-replay`: la conversión de la instantánea del kernel al
-  `State` del contrato mapea el nuevo `SystemDetails` (los guests que lo
+- `xtop-wasm-contract`: `Snapshot` gana `details` con los datos extendidos de
+  sinf: memoria, disco (SMART/inodos/particiones), red (wireless/MAC), proceso
+  (I/O/prioridad/seguridad/cgroups/TCP) y rutas/DNS.
+- `xtop-widget-replay`: la conversión de instantánea del kernel → `State` del
+  contrato mapea los nuevos datos de `SystemDetails` (los guests que lo
   ignoran no se ven afectados).
+- Privacidad: eliminado `Process.environ` del contrato de cara al guest y de
+  la conversión de replay. Las variables de entorno ya no se serializan en el
+  `State` del guest; los payloads antiguos que todavía llevan el campo se
+  deserializan bien (serde ignora campos desconocidos). El modelo
+  `xtop-plugin-api` del kernel no cambia.
+- Seguridad: `xtop-plugin-wasm` limita los payloads de `host.log` a 1 MiB y
+  los resultados de manifest/draw-list a 8 MiB, y valida los rangos
+  `(ptr, len)` del guest contra la memoria lineal antes de leer o escribir.
+  `xtop-plugin-external` limita las líneas de petición a 16 MiB y las de
+  respuesta a 8 MiB (las líneas sobredimensionadas se descartan y se
+  informan).
+- Interno: divididos `xtop-wasm-contract`, `xtop-widget-replay`,
+  `xtop-plugin-external`, `xtop-plugin-wasm`, `xtop-plugin-samurai` y
+  `xtop-extension-mcp` en módulos enfocados; todas las rutas públicas se
+  conservan mediante re-exportaciones.
+- Tests: añadido un fixture wire golden de `State`/`Snapshot`
+  (`xtop-wasm-contract/tests/fixtures/contract-v1.json`), una guarda de
+  exhaustividad en tiempo de compilación sobre `SystemSnapshot`/`SystemDetails`
+  de `xtop-plugin-api`, y tests adversarios de topes de payload WASM/external.
+- Docs: `docs/wasm-widgets.md` y `docs/external-widgets.md` documentan los
+  topes de payload, la eliminación de `Process.environ` y el diseño de módulos.
+
+## 2026-11-21
+
+- Re-licenciado el material escrito por Xscriptor bajo GPL-3.0-or-later; las
+  contribuciones de usuario mantienen la licencia elegida por sus autores.
+- Eliminada la dependencia de workspace raíz sin usar `xtop-wasm-guest`.
 
 ## [0.1.0] - 2026-09-12
 

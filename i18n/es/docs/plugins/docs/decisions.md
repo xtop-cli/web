@@ -6,23 +6,27 @@ abajo.
 
 ## ADR-001 — Hosts de widgets en tiempo de ejecución: WASM opt-in y procesos externos tras un único contrato de lista de dibujo
 
-**Estado.** Histórica; parcialmente sustituida el 2026-12-11. El kernel
-actual no enlaza ninguno de los dos hosts y no tiene las features
-`plugin-wasm`/`plugin-external`: solo incluye el cliente del helper externo
-`xtop-wasm-host` y lo lanza para addons de widget `wasm_v1`. La alternativa
+**Estado.** Histórica; sustituida para el kernel por la capa de proveedor
+`wasm`. El kernel actual no enlaza ninguno de los dos hosts y no tiene las
+features `plugin-wasm`/`plugin-external`: enruta los addons de widget
+`wasm_v1` a través del puente genérico de proveedores hacia la capa de
+proveedor `wasm` opcional (`xtop-layers/wasm`, instalada con
+`xtop layer install wasm`). El helper `xtop-wasm-host` de este repositorio
+permanece como código legacy de inspección standalone. La alternativa
 diferida (descubrimiento por ABI nativa de `xtop-plugin-*` en los directorios
 de configuración) permanece en el ROADMAP del kernel §7.
 
 ### Contexto
 
-En el momento de la decisión, el ecosistema era de tiempo de compilación por
-diseño: los plugins, los packs de widgets, las extensiones y los efectos eran
-features de Cargo más dependencias git flotantes, y una compilación normal de
-`xtop` nunca requería ningún repo hermano. Por tanto, el código de widgets de terceros necesita editar el
-`Cargo.toml` del kernel y recompilar — un listón aceptable para el trabajo
-propio, un muro infranqueable para autores de widgets en otros lenguajes.
+El ecosistema es de tiempo de compilación por diseño: los plugins, los packs
+de widgets, las extensiones y los efectos son features de Cargo más
+dependencias git flotantes, y una compilación normal de `xtop` nunca requiere
+ningún repo hermano. Por tanto, el código de widgets de terceros necesita
+editar el `Cargo.toml` del kernel y recompilar — un listón aceptable para el
+trabajo propio, un muro infranqueable para autores de widgets en otros
+lenguajes.
 
-Restricciones en vigor entonces:
+Restricciones en vigor:
 
 - Kernel de un solo crate; ratatui `0.30.2`; `rust-version = "1.87"`; edition
   2021; sin tokio/clap/chrono.
@@ -115,8 +119,10 @@ Se adopta la alternativa 5.
 - Mantenimiento: dos protocolos más la ABI v1 que versionar, una política de
   nombres duplicados, recarga en caliente solo para WASM; el contrato de dibujo
   se convierte en una superficie de compatibilidad.
-- Operaciones: descubrimiento en el directorio de configuración y anulaciones
-  por variables de entorno. Históricamente `--all-features` arrastraba wasmi y
-  lanzamiento de procesos; el kernel actual no tiene features de ecosistema.
+- Operaciones: descubrimiento en el directorio de configuración, anulaciones
+  por variables de entorno y la compilación histórica con `--all-features`
+  arrastraba wasmi y lanzamiento de procesos. El kernel actual no tiene
+  features de ecosistema.
 - Release: el kernel ya no consume ninguno de los dos hosts como dependencia
-  Cargo; descubre el helper externo `xtop-wasm-host` en tiempo de ejecución.
+  Cargo; descubre el binario externo `xtop-wasm-host` en tiempo de ejecución
+  mediante `XTOP_WASM_HOST`, junto a `xtop` o en `PATH`.

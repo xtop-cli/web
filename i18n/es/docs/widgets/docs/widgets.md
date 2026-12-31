@@ -30,7 +30,7 @@ configuración de estilo > valor por defecto del contrato**:
 | `borders` | `"native"` \| `"rounded"` \| `"double"` \| `"plain"` \| `"ascii"` | El conjunto de bordes del marco del widget. Cuando el nodo no establece nada, gana la configuración de estilo (`state.borders(widget)`); el valor por defecto de la configuración es `native`. |
 
 La resolución se ejecuta una vez por render de widget en el helper
-compartido (`xtop-widget-core/src/util.rs`
+compartido (`xtop-widget-core/src/util/`
 `resolved_charset`/`resolved_borders`, consumido por cada crate de widget y
 por el pack de bloques). Un valor de opción malformado o desconocido se
 ignora — entonces se aplica el valor de la configuración.
@@ -48,7 +48,7 @@ Las tablas siguientes son la lista completa de claves reconocidas. Reglas:
 - Todos los colores provienen de la paleta del tema a través del canónico
   `xtop_widget_api::glyph::to_color`; los índices de paleta son roles
   semánticos (DR-UX3). La tabla de roles vive al principio de
-  `xtop-widget-core/src/util.rs` y refleja la tabla de roles de
+  `xtop-widget-core/src/util/` y refleja la tabla de roles de
   `docs/customization.md` del kernel: 0 bg, 1 alert, 2 good, 3 warn, 4
   lectura/descarga (RX), 5 escritura/subida (TX), 6 acento, 7 fg, 8
   dim/separadores, 9–15 la rampa de series múltiples.
@@ -125,6 +125,7 @@ subconjunto `cores` oculta núcleos, y el lector `Pkg` de arriba).
 | `columns.user` | `bool` | `true` | Mostrar la columna User (misma regla de eliminación automática). |
 | `columns.cmd` | `bool` | `true` | Mostrar la columna Command (misma regla de eliminación automática). |
 | `zebra` | `bool` | `true` | Fondos dim alternados en las filas impares. |
+| `tree` | `bool` | `false` | Renderiza la lista de procesos filtrada/ordenada como un árbol padre/hijo usando `ProcessInfo::parent_pid`. Los huérfanos y los procesos que son su propio padre son raíces; los hermanos conservan el orden del kernel. |
 
 Diseño fijo (UX7.3 + UX9.4): PID (alineado a la derecha, 7), Name
 (alineado a la izquierda, flexible, truncado con `…`), la **chispa de cpu**
@@ -181,7 +182,7 @@ bandera "kill pendiente" en el contrato del widget, que no existe —
 señalada como una dependencia del lado del kernel.
 
 ```json
-{ "cpu": "both", "columns": { "memory": true, "user": true, "cmd": true }, "zebra": true }
+{ "cpu": "both", "columns": { "memory": true, "user": true, "cmd": true }, "zebra": true, "tree": false }
 ```
 
 ### `network`
@@ -265,17 +266,17 @@ arrastra una **chispa braille de la parte libre a lo largo del tiempo**
 derivada honestamente del historial de porcentaje usado del kernel
 (`free = 100 − used` por muestra; el kernel solo registra el porcentaje
 usado). Cada celda de la chispa se colorea por la escasez de la parte libre,
-así que una máquina que se ahoga pinta glifos rojos bajos. Cuando
-`SystemDetails::memory` está presente y quedan filas, una línea dim muestra
-la caché de páginas + buffers y la PSI de memoria (avg10), más el número de
-dispositivos zram cuando existen. La fila available (`AVL`)
-se renderiza solo cuando la instantánea puede derivarla
+así que una máquina que se ahoga pinta glifos rojos bajos. La fila available
+(`AVL`) se renderiza solo cuando la instantánea puede derivarla
 (`MemoryInfo.available`, total no nulo) — su barra se rellena con la parte
 *available*, coloreada por la misma rampa de medidor invertida
 (`gauge(100 − avail%)`), así que se vuelve roja de alerta cuando la máquina
 se queda sin margen; swap se vuelve rojo de alerta pasando el umbral de
-memoria. Por debajo de 10 columnas internas todo el widget colapsa a una
-línea resumen (`RAM 50% AVL 50% SWP 13%`). El gráfico de historial de RAM se
+memoria. Cuando `SystemDetails::memory` está presente y quedan filas, una
+línea dim muestra la caché de páginas + buffers y la PSI de memoria (avg10),
+más el número de dispositivos zram cuando existen. Por debajo de 10 columnas
+internas todo el widget colapsa a una línea resumen
+(`RAM 50% AVL 50% SWP 13%`). El gráfico de historial de RAM se
 dibuja debajo de las filas cuando la zona tiene al menos 14 columnas de
 ancho y el historial tiene ≥ 2 muestras; el gráfico consume **cada fila
 sobrante** (ver "Motor de gráficos") — el gráfico *es* el historial de RAM,
@@ -368,7 +369,7 @@ estos.
 
 ## Motor de gráficos (UX7.1 + UX8.4)
 
-`xtop-widget-core/src/chart.rs` implementa el trazador coloreado por celda
+`xtop-widget-core/src/chart/` implementa el trazador coloreado por celda
 usado por las zonas de historial de cpu/memory/network/disk_io/summary/
 sensors y los helpers de chispa de una fila
 (`spark_cells`/`spark_glyph`/`spark_levels`) usados por las chispas braille
@@ -436,7 +437,7 @@ unificada de cpu) se colorea por una rampa derivada de los propios roles de
 medidor del tema — **no se inventa ninguna ranura nueva de paleta**, así
 que la tabla de roles se mantiene consistente y los colores de rol de bajo
 contraste que el kernel eleva al cargar el tema se propagan a la rampa.
-Puntos finales (documentados en `xtop-widget-core/src/util.rs`):
+Puntos finales (documentados en `xtop-widget-core/src/util/`):
 
 - en/bajo 45 °C la rampa es el color de rol `good` (ranura 2),
 - a 60 °C pasa el color de rol `warn` (ranura 3),
@@ -451,11 +452,10 @@ con los colores intermedios interpolados por canal entre los colores de rol
 `network`, `processes`, `disk_io`, `battery`, `gpu`, `summary`, `sensors`.
 `header`, `cpu`, `memory`, `storage`, `network`, `processes`, `disk_io`,
 `summary` y `sensors` son los nombres que referencian los layouts por defecto
-distribuidos (assets del catálogo, no embebidos en el kernel); `battery` y
-`gpu` no forman parte de ningún layout por defecto y son alcanzables a través
-del modo de pantalla completa del kernel
+del kernel; `battery` y `gpu` no forman parte de ningún layout por defecto y
+son alcanzables a través del modo de pantalla completa del kernel
 (`FullScreenWidget::Battery/Gpu` mapean a los nombres `"battery"`/`"gpu"`
-en `ui/screen.rs` del kernel). Todos los renderizadores devuelven pronto
+en el `ui/screen.rs` del kernel). Todos los renderizadores devuelven pronto
 cuando la instantánea es `None` (pre-primer-tick), así que cada widget es
 seguro con un estado vacío.
 
@@ -463,13 +463,13 @@ seguro con un estado vacío.
 |---|---|---|---|
 | `header` | Una línea resumen (`area.width >= 80`) o dos: segmentos con código de color — host (fg en negrita) \| tema (acento) \| diseño (ranura de rampa 9) \| uptime \| promedios de carga coloreados por su parte de los núcleos lógicos; añade `[Full: …]` y marcadores `[/] Search` cuando están activos. El bloque pertenece a un `Paragraph`. | `sys_info().hostname`, `layout_name()`, `snapshot().uptime`/`load_avg`, `fullscreen_label()`, `is_searching()`, `logical_core_count()` | solo claves de glifos |
 | `cpu` | Una fila por núcleo (etiqueta/porcentaje/freq/marca-de-calor/temp/barra, ver arriba), 2 columnas cuando es bastante ancho; la fila unificada de uso+temp+potencia y el gráfico de historial etiquetado debajo cuando la zona lo permite. Título: modelo + temperatura máxima. | `snapshot().cpus` (incl. `temp_c`), `sys_info().cpu_model`/`package_power_w`, `cpu_history()`, `alerts().cpu_high` | `chart`, `cores`, `show_freq`, `show_temp`, claves de glifos |
-| `memory` | Filas de medidor RAM/AVL/SWP (cantidades usada/libre + chispa de parte libre de RAM en filas anchas) más el gráfico de historial de RAM cuando la zona es bastante ancha y alta; el título gana un marcador ⚠ sobre el umbral de memoria. | `snapshot().memory`/`swap`, `mem_history()`, `alerts().mem_high` | `sections`, claves de glifos |
+| `memory` | Filas de medidor RAM/AVL/SWP (cantidades usada/libre + chispa de parte libre de RAM en filas anchas) más el gráfico de historial de RAM cuando la zona es bastante ancha y alta; la línea de detalles extendida de caché/PSI/zram aparece solo cuando al menos uno de esos campos es significativo; el título gana un marcador ⚠ sobre el umbral de memoria. | `snapshot().memory`/`swap`, `mem_history()`, `alerts().mem_high` | `sections`, claves de glifos |
 | `storage` | Una fila de una sola línea por disco montado (etiqueta, porcentaje, barra de gradiente; cantidades usada/libre en filas anchas + barra braille libre cuando es muy ancha); las cajas altas renderizan bloques de medidor de tres líneas por disco (`mount` + barra `U` usada + barra `A` available) para que las barras por disco escalen con la altura de la caja. | `snapshot().disks`, `alerts().disk_high` | `disks`, claves de glifos |
 | `network` | Filas de velocidad de una sola línea por interfaz (o líneas RX/TX agregadas cuando es estrecho); gráfico de historial RX/TX debajo cuando es bastante ancho y alto (líneas en vivo agregadas llenan el hueco mientras el historial está vacío). | `snapshot().networks`, `net_rx_history()`, `net_tx_history()` | `ifaces`, claves de glifos |
-| `processes` | Tabla de columnas fijas con PID / Name / chispa-de-cpu / CPU% / Mem / User / Command, separadores dim `│`, cabecera de acento con el marcador de ordenación solo en la columna ordenada, filas zebra, fila de selección, ventana de desplazamiento de viewport con barra de desplazamiento en el borde derecho; nombres de usuario resueltos a través del mapa de uids del kernel, comandos desde el argv completo, chispas braille de cpu por proceso. | `process_view()`, `uid_to_name()`, `process_cpu_history()`, `process_sort_label()`, `process_sort_desc()`, `search_query()` | `cpu`, `columns`, `zebra`, claves de glifos |
+| `processes` | Tabla de columnas fijas con PID / Name / chispa-de-cpu / CPU% / Mem / User / Command, separadores dim `│`, cabecera de acento con el marcador de ordenación solo en la columna ordenada, filas zebra, fila de selección, ventana de desplazamiento de viewport con barra de desplazamiento en el borde derecho; nombres de usuario resueltos a través del mapa de uids del kernel, comandos desde el argv completo, chispas braille de cpu por proceso; árbol padre/hijo opcional con conectores `└─`/`├─`. | `process_view()`, `uid_to_name()`, `process_cpu_history()`, `process_sort_label()`, `process_sort_desc()`, `search_query()`, `ProcessInfo::parent_pid` | `cpu`, `columns`, `zebra`, `tree`, claves de glifos |
 | `disk_io` | Una fila de una sola línea por dispositivo: nombre, velocidades R/W en los roles de dirección (las filas anchas añaden barras de velocidad); gráfico de historial dual lectura/escritura en las filas sobrantes cuando el contrato registra los historiales de disco agregados; "No disk I/O data" cuando está vacío. | `snapshot().disk_io`, `disk_read_history()`, `disk_write_history()` | solo claves de glifos |
 | `battery` | Un medidor por batería: nombre, %, estado, minutos para lleno/vacío cuando corresponda; "No battery data available" cuando está vacío. | `snapshot().batteries` | solo claves de glifos |
-| `gpu` | Un medidor por GPU: nombre, %, memoria usada/total, temperatura; "No GPU data available" cuando está vacío. | `snapshot().gpus` | solo claves de glifos |
+| `gpu` | Un medidor por GPU: nombre, %, memoria usada/total, y la temperatura solo cuando el proveedor la mide realmente (el centinela `0.0 °C` se oculta); "No GPU data available" cuando está vacío. | `snapshot().gpus` | solo claves de glifos |
 | `summary` | Promedios de carga (coloreados por rol según la parte de núcleos) + medidores CPU/Mem + recuentos de procesos + uptime; gráfico de historial de promedios de carga en las filas sobrantes (chispa en línea en la fila de carga con alturas pequeñas). | `snapshot().load_avg`/`uptime`/`processes`/`memory`/`cpus`, `load_history()`, `logical_core_count()` | solo claves de glifos |
 | `sensors` | Rejilla de temperatura por núcleo coloreada por la rampa de temperatura (el título lleva la máxima); "no temperature data" + promedios de carga cuando no existe ningún `temp_c` en ningún sitio; el gráfico de carga llena las filas sobrantes. | `snapshot().cpus` (`temp_c`) /`load_avg`, `cpu_temp`, `load_history()` | solo claves de glifos |
 
@@ -482,13 +482,16 @@ braille/block/half-block, colores por celda), conservándose la ruta clásica
 Registra `cpu`, `memory`, `processes`, `network`, `storage`, `disk_io`,
 `summary` y `sensors`; un host que enlace ambos packs puede volver al pack
 base (ver `docs/authoring.md`). El kernel no tiene la feature `widget-blocks`
-ni enlaza ninguno de los dos packs; resuelve addons de widget runtime `wasm_v1`
-por el nombre de su manifiesto. El pack de bloques consume el mismo motor compartido
+ni enlaza ninguno de los dos packs; resuelve addons de widget runtime por el
+nombre de su manifiesto. El pack de bloques consume el mismo motor compartido
 que los crates de widget
 (`xtop-widget-core`): los roles de paleta, los analizadores de opciones, la
 resolución de glifos, el motor de gráficos y los helpers de chispa son
 canónicos — el pack conserva su identidad ASCII (rellenos `#`) y su
-composición de filas/tablas en su propio código.
+composición de filas/tablas en su propio código. El peldaño de eliminación de
+columnas de procesos y el texto resuelto de comando/usuario también provienen
+del módulo compartido `xtop-widget-core::processes`, así que ambos packs
+eligen siempre las mismas columnas en las mismas anchuras.
 
 En qué difiere del pack base:
 
@@ -545,11 +548,11 @@ En qué difiere del pack base:
   registrado de ambos packs a 100x34, 100x30, 80x24, 60x20, 40x15 y 20x10
   con estado vacío y muestreado, verifican que cada fila permanece dentro
   del marco (sin detección de envoltura) y que los gráficos producen glifos
-  de varias filas cuando el trazado tiene al menos dos filas de alto (ver
-  `src/lib.rs` de `xtop-widgets`, `mod tests`, y
-  `xtop-widget-blocks/src/lib.rs`, `mod tests`; ambas suites de pruebas
-  comparten el testkit de `xtop-widget-core` — el doble de `WidgetState`
-  detrás de la feature de cargo `testkit`).
+  de varias filas cuando el trazado tiene al menos dos filas de alto. Las
+  pruebas viven junto al código en módulos `tests` por widget (el pack de
+  bloques las divide además bajo `xtop-widget-blocks/src/tests/`); cada suite
+  comparte el testkit de `xtop-widget-core` (`src/testkit/`) — el doble de
+  `WidgetState` detrás de la feature de cargo `testkit`.
 - Los widgets nunca mutan estado y nunca tocan tipos del kernel; las
   entradas de renderizado son la vista `WidgetState` más el
   `SystemSnapshot` por tick.

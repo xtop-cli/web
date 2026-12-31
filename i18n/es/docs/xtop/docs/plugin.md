@@ -1,15 +1,20 @@
 <h1>Sistema de plugins</h1>
 
 <p>xtop carga <strong>plugins</strong> como addons en tiempo de ejecución:
-funcionalidad adicional distribuida como un entrypoint de proceso más un
-<code>manifest.json</code>. Los autores apuntan al contrato publicado
-<code>xtop-plugin-api</code> (repo <code>xtop-cli/api</code>) para el modelo de
-datos y los traits; el kernel mantiene una copia interna del mismo protocolo y
-no enlaza el crate. El manifiesto de addon y el protocolo JSON de proceso son
-internos del kernel. La compilación base no incluye ningún plugin: la ruta
-normal es un addon <code>process_json_v1</code> instalado bajo
+funcionalidad adicional distribuida como un entrypoint más un
+<code>manifest.json</code>. El modelo de datos compartido, el
+manifiesto/kinds/protocolos de addon y los tipos wire de widgets viven en el
+crate solo de protocolo <code>xtop-addon-api</code> (<code>0.0.1</code>, en el
+repo <code>api</code>); el kernel lo enlaza y sus interfaces internas del host
+de plugins viven en <code>core/plugins/runtime</code>. Los cuatro crates
+antiguos <code>0.1.1</code> (<code>xtop-plugin-api</code>,
+<code>xtop-widget-api</code>, <code>xtop-effect-api</code>,
+<code>xtop-extension-api</code>) siguen siendo SDKs legacy para autores. La
+compilación base no incluye ningún plugin: la ruta normal es un addon
+<code>process_json_v1</code> en runtime instalado bajo
 <code>~/.config/xtop/plugin/&lt;id&gt;/</code> con
-<code>xtop plugin install</code>. Consulta
+<code>xtop plugin install</code>, o un invitado <code>wasm_v1</code> enrutado a
+través de la capa provider <code>wasm</code> instalada. Consulta
 <a href="multi-repo.md">multi-repo.md</a> para la estructura del ecosistema.</p>
 
 <p>La compilación base no necesita ningún plugin ni extensión:</p>
@@ -29,7 +34,7 @@ normal es un addon <code>process_json_v1</code> instalado bajo
   <tbody>
     <tr>
       <td>trait <code>Plugin</code> + tipos del contrato</td>
-      <td><code>src/core/plugin_contract</code> (copia local; los autores usan <code>xtop-plugin-api</code>)</td>
+      <td><code>src/core/plugins/runtime</code> (interfaz interna del host; modelo compartido en <code>xtop-addon-api::model</code>)</td>
       <td>Interfaz que implementa cada plugin; manifest, capacidades, errores, modelo de datos</td>
     </tr>
     <tr>
@@ -53,9 +58,9 @@ normal es un addon <code>process_json_v1</code> instalado bajo
 <p>Los plugins nunca dependen del kernel: solo ven el estado a través de
 <code>PluginContext</code>, que se construye sobre el trait <code>HostState</code>.
 Los widgets de plugins se renderizan sobre <code>&amp;dyn HostState</code> mediante
-<code>xtop_plugin_api::PluginWidget</code> (distinto del registro de packs de
-widgets en <code>xtop-widget-api</code>, que dibuja sobre
-<code>WidgetState</code>).</p>
+<code>PluginWidget</code> (tipo interno del host del kernel; el SDK legacy expone
+la ruta antigua), distinto del registro de packs de widgets en
+<code>xtop-widget-api</code>, que dibuja sobre <code>WidgetState</code>.</p>
 
 <hr>
 
@@ -129,7 +134,7 @@ ctx.data_dir()                  // Host-provided plugin data dir</code></pre>
 <h2 id="data-providers">Data providers</h2>
 
 <p>El kernel muestrea el sistema con su propio provider
-(<code>SinfProvider</code> en <code>src/providers/sinf/</code>) y compone
+(<code>SinfProvider</code> en <code>src/core/providers/sinf/</code>) y compone
 los providers de los plugins mediante <code>CompositeProvider</code>:</p>
 
 <ul>
@@ -174,10 +179,9 @@ layout JSONC:</p>
 }</code></pre>
 
 <p>Los widgets de plugins tienen prioridad sobre el renderer interno con el
-mismo nombre (el kernel resuelve primero los widgets de plugins/addons al
-renderizar). Un layout que referencia un nombre que ni el renderer nativo
-<code>base</code> ni un plugin/addon proporcionan imprime una advertencia única
-en stderr.</p>
+mismo nombre (el kernel resuelve primero los widgets de plugins al
+renderizar). Un layout que referencia un nombre que ningún renderer ni ningún
+plugin proporciona imprime una advertencia única en stderr.</p>
 
 <hr>
 
@@ -245,15 +249,17 @@ tipos de addon runtime.</p>
 
 <h2 id="extensions">Extensiones</h2>
 
-<p>Las extensiones son addons instalados bajo
-<code>~/.config/xtop/extension/</code>. Las acciones de proceso se ejecutan
-con <code>xtop addon run</code>; el hosting de servidores sigue pendiente.</p>
+<p>Las extensiones son addons <code>process_json_v1</code> instalados bajo
+<code>~/.config/xtop/extension/</code> con
+<code>xtop extension install</code>. Las acciones de proceso se ejecutan con
+<code>xtop addon run</code>; el kernel estándar no proporciona hosting de tipo
+servidor (el contrato de tipo servidor permanece para hosts externos).</p>
 
 <h3 id="addon-actions">Acciones de addon</h3>
 
 <p>Los plugins, widgets y extensiones pueden declarar acciones descubribles en
-su <code>manifest.json</code>. La clave es opcional y queda fuera de la API
-publicada del manifiesto, así que los addons antiguos siguen funcionando:</p>
+su <code>manifest.json</code>. La clave es opcional y queda fuera del contrato
+interno del manifiesto, así que los addons antiguos siguen funcionando:</p>
 
 <pre><code>{
   "id": "demo",
@@ -266,12 +272,12 @@ publicada del manifiesto, así que los addons antiguos siguen funcionando:</p>
 <p><code>xtop addon inspect &lt;id&gt;</code> muestra el manifiesto y las
 acciones, <code>xtop addon actions [id]</code> las lista y
 <code>xtop addon run &lt;id&gt; &lt;action&gt; [params]</code> ejecuta una
-(el alias <code>execute</code> es equivalente). Los widgets sin metadatos
-exponen por defecto <code>status</code>, <code>render</code> y
-<code>reload</code>.</p>
+(el alias <code>execute</code> es equivalente). Los addons de widget usan por
+defecto <code>status</code>, <code>render</code> y <code>reload</code> cuando
+no declaran acciones.</p>
 
 <p>La TUI ofrece la misma superficie: <kbd>/</kbd>, <kbd>ctrl+p</kbd> o un
-clic abre la paleta; <strong>Addons</strong> abre las acciones de
+clic abre la barra de comandos; <strong>Addons</strong> abre las acciones de
 plugins/extensiones o previsualiza widgets, <strong>Effects</strong> aplica un
 efecto en vivo y <strong>Widgets</strong> previsualiza cualquier widget a
 pantalla completa. La fila de acción personalizada acepta cualquier nombre y
@@ -281,22 +287,23 @@ parámetros opcionales.</p>
 
 <h2 id="runtime-widgets">Widgets en tiempo de ejecución: WASM y addons de proceso</h2>
 
-<p>Los widgets son addons runtime: el helper externo
-<code>xtop-wasm-host</code> carga widgets <code>.wasm</code> en sandbox con
-wasmi (límites de fuel y memoria, recarga en caliente). El kernel no enlaza
-wasmi; solo habla líneas JSON con el helper, que descubre mediante
-<code>XTOP_WASM_HOST</code>, junto a <code>xtop</code>, o en <code>PATH</code>.
-Si falta el helper, los widgets WASM se omiten y el resto de la base sigue
-funcionando. Los plugins, efectos y extensiones usan el protocolo de proceso
-JSON delimitado por líneas, así que cualquier lenguaje con un runtime puede
-proporcionarlos.</p>
+<p>Los widgets son addons runtime: la capa provider opcional
+<code>wasm</code> carga widgets <code>.wasm</code> en sandbox con wasmi
+(límites de fuel y memoria, recarga en caliente). El kernel no enlaza wasmi;
+habla con la capa provider a través del puente genérico de líneas JSON. Sin la
+capa provider, los widgets <code>wasm_v1</code> se omiten con la indicación
+<code>xtop layer install wasm</code> y el resto de la base sigue funcionando.
+Los plugins y efectos usan el protocolo de proceso JSON delimitado por líneas,
+así que cualquier lenguaje con un runtime puede proporcionarlos (los invitados
+<code>wasm_v1</code> también se enrutan a través del provider).</p>
 
-<p>Los widgets runtime se registran por la misma ruta de widgets de plugins,
-mantienen precedencia sobre el renderer interno y se referencian en los
-layouts por el nombre de su manifiesto. Consulta
+<p>Los widgets runtime se registran por la misma ruta de widgets de plugins que
+los widgets proporcionados por plugins, mantienen precedencia sobre el
+renderer interno y se referencian en los layouts por el nombre de su
+manifiesto. Consulta
 <a href="customization.md#runtime-widgets">customization.md
-(&ldquo;Runtime Widgets&rdquo;)</a> para directorios, ejemplos y la demo;
-<code>xtop widget install &lt;path|git-url&gt;</code> los instala y
+(&ldquo;Runtime Widgets&rdquo;)</a> para directorios y ejemplos;
+<code>xtop widget install</code> los instala y
 <code>xtop widget list</code> acota el listado a addons de widget.</p>
 
 <hr>
@@ -337,13 +344,18 @@ xtop addon run example ping</code></pre>
 </ol>
 
 <p>Los detalles del contrato para autores de plugins (manifest, capacidades,
-tipos de error, widgets) viven en la documentación del repo api; el kernel no
-enlaza esos crates: los contratos publicados y el protocolo JSON runtime son
-la interfaz. El plugin legacy <code>xtop-plugin-samurai</code> de
-<code>xtop-cli/plugins</code> es una implementación de referencia en tiempo de
-compilación, pero el kernel estándar no lo enlaza.</p>
+tipos de error, widgets) viven en la documentación del repo api. El kernel no
+enlaza esos crates; los contratos publicados y el protocolo JSON runtime son
+la interfaz.</p>
 
-<hr>
+<h2>Licencias</h2>
+
+<p>Los repositorios oficiales de xtop son <code>GPL-3.0-or-later</code>. Los
+addons de plugin de terceros son programas separados que hablan el protocolo
+de proceso JSON documentado, así que sus autores eligen su propia licencia; no
+están sujetos a la licencia de xtop. Lo mismo aplica a widgets, efectos,
+extensiones, temas, layouts y layers, ya se instalen desde un repositorio o se
+escriban a mano.</p>
 
 <p align="center">
   <a href="../README.md">Volver al README</a>

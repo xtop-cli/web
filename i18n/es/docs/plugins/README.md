@@ -4,10 +4,13 @@
 Repositorio oficial de las fuentes de plugins y widgets runtime de Xtop. El
 kernel estándar no enlaza ninguno de estos crates: `xtop-plugin-samurai` y
 `xtop-plugin-external` son componentes legacy en tiempo de compilación,
-mientras que `xtop-plugin-wasm` es la fuente del helper externo
-`xtop-wasm-host` que el kernel arranca en runtime. `xtop-wasm-contract`,
-`xtop-wasm-guest` y `xtop-widget-replay` siguen siendo el contrato wire, el SDK
-de invitados y el replay del lado del host.
+mientras que `xtop-plugin-wasm` es la antigua fuente del helper
+`xtop-wasm-host`, cuya lógica de host ahora está absorbida por la capa de
+proveedor `wasm` en `https://github.com/xtop-layers/wasm`.
+`xtop-wasm-contract`, `xtop-wasm-guest` y `xtop-widget-replay` siguen siendo
+el contrato wire, el SDK de invitados y las herramientas de replay del lado del
+host; los tipos wire de widgets del kernel viven en
+`xtop-addon-api::widget`.
 
 ## Workspace
 
@@ -15,12 +18,12 @@ Cada crate vive bajo `plugins/`:
 
 ```
 plugins/
-  xtop-plugin-samurai/     plugin legacy en tiempo de compilación (xtop-plugin-api; el kernel no lo enlaza)
-  xtop-plugin-wasm/        binario externo `xtop-wasm-host`: módulos WASM en sandbox
-  xtop-plugin-external/    host legacy de widgets por procesos auxiliares (componente in-repo)
-  xtop-wasm-contract/      contrato serializable de estado/draw-list
-  xtop-widget-replay/      replay de draw-list del lado del host + conversión de estado
-  xtop-wasm-guest/         SDK de invitados Rust para widgets wasm32
+  xtop-plugin-samurai/     legacy compile-time plugin (xtop-plugin-api; not linked by the kernel)
+  xtop-plugin-wasm/        legacy `xtop-wasm-host` source: sandboxed WASM modules
+  xtop-plugin-external/    legacy helper-process widget host (in-repo component)
+  xtop-wasm-contract/      serializable state/draw-list contract
+  xtop-widget-replay/      host-side draw-list replay + state conversion
+  xtop-wasm-guest/         Rust guest SDK for wasm32 widgets
 ```
 
 Los ejemplos viven bajo `examples/` (`wasm/` y `external/`). Los cambios se
@@ -42,51 +45,51 @@ registran en [CHANGELOG.md](CHANGELOG.md); las decisiones de diseño en
 ## Widgets runtime
 
 Los addons de widget runtime **no** se compilan en el kernel; registran
-widgets por la ruta normal de plugins y tienen precedencia sobre la tabla de
-packs interna:
+widgets a través de la ruta normal de plugins y tienen precedencia sobre la
+tabla de packs interna:
 
-- `xtop-plugin-wasm` construye **`xtop-wasm-host`**, un binario auxiliar
-  externo que sirve un módulo `*.wasm` en sandbox sobre JSON delimitado por
-  líneas. El kernel ya no enlaza wasmi ni `xtop-plugin-wasm`: arranca el helper
-  por widget y habla peticiones `manifest` / `render` / `shutdown`. Los addons
-  de widget instalados viven en `<config>/widget/<id>/` con un `manifest.json`
-  (`kind = widget`, `protocol = wasm_v1`) y un módulo entrypoint. El directorio
-  legacy `wasm/` sin id (o `XTOP_WASM_DIR`) todavía se escanea. Consulta
-  [docs/wasm-widgets.md](docs/wasm-widgets.md) para build, instalación,
-  descubrimiento y protocolo wire.
+- `xtop-plugin-wasm` es la fuente del antiguo helper `xtop-wasm-host` que
+  servía un módulo `*.wasm` en sandbox sobre JSON delimitado por líneas. La
+  lógica de host ahora la implementa la capa de proveedor `wasm` opcional del
+  repositorio `xtop-layers/wasm`, instalada con `xtop layer install wasm` y
+  enrutada a través del puente genérico de proveedores del kernel. El kernel
+  estándar no enlaza wasmi ni llama a `xtop-wasm-host`. Los módulos guest
+  siguen usando las mismas formas wire de `xtop-wasm-contract`
+  (`xtop-addon-api::widget` las refleja). Los addons de widget instalados
+  viven en `<config>/widget/<id>/` con `manifest.json` (`kind = widget`,
+  `protocol = wasm_v1`) y un módulo entrypoint. Consulta
+  [docs/wasm-widgets.md](docs/wasm-widgets.md) para la ABI y los pasos de
+  instalación.
 - `xtop-plugin-external` es el host legacy de procesos auxiliares implementado
-  en este repo. El kernel estándar no lo enlaza; la ruta runtime de widgets del
-  kernel es el host WASM externo. Consulta
-  [docs/external-widgets.md](docs/external-widgets.md).
+  en este repo. Ni él ni sus ejemplos los enlaza o lanza el kernel estándar.
+  Consulta [docs/external-widgets.md](docs/external-widgets.md).
 
 Instala addons de widget runtime con el comando tipado
 (`xtop widget install <path|git-url>` o
 `xtop widget install --binary <url> --manifest <path|url>`); la forma genérica
 `xtop addon install` sigue funcionando, y ambas validan
-`manifest.kind == widget` antes de preparar nada.
+`manifest.kind == widget` antes de preparar nada. Sin un proveedor `wasm`
+instalado, el kernel informa
+`no runtime provider for 'wasm'; install one with 'xtop layer install wasm'`.
 
-Compila el helper WASM desde la raíz de este repo:
+El crate legacy `xtop-plugin-wasm` todavía se puede compilar desde la raíz de
+este repo para inspección standalone de guests:
 
 ```sh
 cargo build --release -p xtop-plugin-wasm
-# target/release/xtop-wasm-host
+# target/release/xtop-wasm-host (legacy helper, not used by current kernels)
 ```
-
-Instala `xtop-wasm-host` junto al binario `xtop` o en `PATH`.
-`XTOP_WASM_HOST` sobrescribe la ruta; el orden de descubrimiento es la variable
-de entorno, el directorio del binario `xtop` en ejecución y luego `PATH`. Si
-falta el helper, los widgets WASM se omiten con un aviso y la base sigue
-funcionando.
 
 El helper es independiente del widget nativo `base`: el renderer base siempre
 es nativo y nunca pasa por WASM. Hay ejemplos funcionales en
-[`examples/`](examples/): guests WASM de Rust en
+[`examples/`](examples/): guests WASM de Rust/C en
 [`examples/wasm/`](examples/wasm/) y procesos auxiliares Lua/Python/Node en
-[`examples/external/`](examples/external/). Los layouts de demostración que
-organizan estos widgets viven en el repo `xtop-cli/layouts` bajo
-`layouts/custom/` y se instalan con `xtop layout download <name>` (o el alias
-`install`). La justificación y los compromisos se registran en
-[docs/decisions.md](docs/decisions.md) (ADR-001).
+[`examples/external/`](examples/external/) (host externo legacy). Los layouts
+de demostración que organizan estos widgets viven en el repo
+`xtop-cli/layouts` bajo `layouts/custom/` y se instalan con
+`xtop layout download <name>` (o el alias `install`). La justificación y los
+compromisos se registran en [docs/decisions.md](docs/decisions.md) (ADR-001,
+histórico).
 
 ## Para empezar (desarrollo)
 
@@ -109,6 +112,10 @@ extensions/
 
 ## Licencia
 
-GPL-3.0-or-later. Consulta [LICENSE](LICENSE). Las contribuciones de usuario
-permanecen bajo la licencia elegida por sus autores; consulta la nota de
-licencia.
+GPL-3.0-or-later. Consulta [LICENSE](LICENSE). El material escrito por
+Xscriptor es GPL; las contribuciones a este repositorio permanecen bajo la
+licencia elegida por sus autores; consulta la nota de licencia. Los plugins,
+widgets, guests, efectos y extensiones de terceros creados fuera de este
+repositorio son obras independientes que hablan los protocolos documentados y
+pueden usar la licencia que elijan sus autores; no están sujetos a la licencia
+de xtop ni de este repositorio.

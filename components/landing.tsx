@@ -1,7 +1,7 @@
 import Link from "next/link";
 import React from "react";
 import { PALETTES, PALETTE_ROLES } from "@/lib/palettes";
-import { REPOS, GITHUB_ORG } from "@/lib/repos";
+import { REPOS, GITHUB_ORG, LAYERS_ORG } from "@/lib/repos";
 import { ASSET_PREFIX, asset } from "@/lib/asset";
 import { COPY, type Locale } from "@/lib/i18n";
 import BenchmarksSection from "./benchmarks-section";
@@ -211,7 +211,7 @@ export default function Landing({ lang }: { lang: Locale }) {
             {c.features.items.map((f, i) => (
               <div className="feature-card" key={i}>
                 <span className="feature-ico" style={{ background: "var(--surface-2)", color: ["var(--good)", "var(--rx)", "var(--tx)", "var(--warn)", "var(--alert)", "var(--accent)"][i % 6], boxShadow: "3px 3px 0 0 var(--shadow)" }}>
-                  {["▚", "▞", "⇅", "◫", "⚙", "▦", "◐", "▣", "◈", "▓"][i]}
+                  {["▚", "▞", "⇅", "◫", "⚙", "▦", "◆", "◐", "▣", "◈", "▓"][i]}
                 </span>
                 <h3>{f.title}</h3>
                 <p>{f.body}</p>
@@ -255,48 +255,43 @@ export default function Landing({ lang }: { lang: Locale }) {
         </div>
       </section>
 
-      {/* ============ PALETTES ============ */}
+      {/* ============ THEMES (minimal: x embedded) ============ */}
       <section className="section" style={{ paddingTop: 0 }}>
         <div className="container">
-          <div className="section-head">
-            <p className="kicker">{c.palettes.kicker}</p>
-            <h2>{c.palettes.title}</h2>
-            <p>{rich(c.palettes.note, "pal-note", docsBase)}</p>
-          </div>
-          <div className="palette-scroller">
-            {PALETTES.map((pal) => {
-              const darkSwatch = ["London", "Madrid", "Helsinki"].includes(pal.name);
-              return (
-                <div className="palette-card" key={pal.name}>
-                  <div className="palette-card-head">
-                    <h3>{pal.name}</h3>
-                    <span className="sw">
-                      {pal.bg} / {pal.fg}
-                      {siteThemeSuffix(pal.name)}
-                    </span>
-                  </div>
-                  <div
-                    className="swatch swatch-bg shadow-br"
-                    style={{ background: pal.bg, marginBottom: "6px", minHeight: "22px" }}
-                    title={`background ${pal.bg}`}
-                  />
-                  <div className="swatches">
-                    {pal.colors.map((col, j) => (
-                      <span
-                        key={j}
-                        className="swatch"
-                        style={{ background: col, boxShadow: `2px 2px 0 0 ${darkSwatch ? "rgba(0,0,0,.15)" : "rgba(0,0,0,.25)"}` }}
-                        title={`slot ${j} · ${PALETTE_ROLES[j]} · ${col}`}
-                      />
-                    ))}
-                  </div>
+          <div className="theme-mini">
+            <div className="theme-mini-copy">
+              <p className="kicker">{c.palettes.kicker}</p>
+              <h2>{c.palettes.title}</h2>
+              <p>{rich(c.palettes.note, "pal-note", docsBase)}</p>
+              <p className="theme-mini-ref">{rich(c.palettes.reference, "pal-ref", docsBase)}</p>
+            </div>
+            {PALETTES.slice(0, 1).map((pal) => (
+              <div className="palette-card palette-card-mini" key={pal.name}>
+                <div className="palette-card-head">
+                  <h3>{pal.name}</h3>
+                  <span className="sw">
+                    {pal.bg} / {pal.fg}
+                    {siteThemeSuffix(pal.name)}
+                  </span>
                 </div>
-              );
-            })}
+                <div
+                  className="swatch swatch-bg shadow-br"
+                  style={{ background: pal.bg, marginBottom: "6px", minHeight: "22px" }}
+                  title={`background ${pal.bg}`}
+                />
+                <div className="swatches">
+                  {pal.colors.map((col, j) => (
+                    <span
+                      key={j}
+                      className="swatch"
+                      style={{ background: col, boxShadow: "2px 2px 0 0 rgba(0,0,0,.2)" }}
+                      title={`slot ${j} · ${PALETTE_ROLES[j]} · ${col}`}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
-          <p style={{ marginTop: "1.2rem", color: "var(--muted)", fontSize: "0.85rem" }}>
-            {rich(c.palettes.reference, "pal-ref", docsBase)}
-          </p>
         </div>
       </section>
 
@@ -327,6 +322,28 @@ export default function Landing({ lang }: { lang: Locale }) {
                 </div>
               </Link>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ LAYERS ============ */}
+      <section className="section" id="layers" style={{ paddingTop: 0 }}>
+        <div className="container">
+          <div className="layers-panel shadow-accent">
+            <div className="layers-copy">
+              <p className="kicker">{c.layers.kicker}</p>
+              <h2>{c.layers.title}</h2>
+              <p>{rich(c.layers.note, "layers-note", docsBase)}</p>
+              <p className="layers-subtle">{rich(c.layers.welcome, "layers-welcome", docsBase)}</p>
+            </div>
+            <div className="layers-actions">
+              <a className="btn" href={LAYERS_ORG} target="_blank" rel="noopener noreferrer">
+                {c.layers.cta}
+              </a>
+              <Link className="btn btn-ghost" href={`${docsBase}/xtop-layers/`}>
+                {c.layers.docs}
+              </Link>
+            </div>
           </div>
         </div>
       </section>

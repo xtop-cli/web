@@ -1,16 +1,12 @@
 # xtop-extension-mcp
 
-Extensión de servidor MCP (Model Context Protocol) legacy para
+Extensión de servidor MCP (Model Context Protocol) para
 [xtop](https://github.com/xtop-cli/xtop). Expone el plugin samurai de xtop
 (monitorización del sistema, consultas y control de procesos, alertas
 heurísticas) como herramientas MCP a través de un servidor stdio JSON-RPC
 2.0. Cualquier IA compatible con MCP — Claude Desktop, Cline, etc. — puede
 conectarse cuando un host envuelva este crate en un proceso stdio. El kernel
 ya no proporciona `xtop mcp`; consulta "Estado de hosting" abajo.
-
-> Estado: **legacy standalone**. El kernel estándar no aloja extensiones
-> estilo servidor. Los addons de extensión runtime son procesos
-> `process_json_v1` instalados con `xtop extension install`.
 
 ## Resumen del protocolo
 
@@ -81,4 +77,4 @@ cargo build --workspace
 
 ## Licencia
 
-GPL-3.0-or-later
+GPL-3.0-or-later. Consulta el [LICENSE](../../LICENSE) del repositorio.

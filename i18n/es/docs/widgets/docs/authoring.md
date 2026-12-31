@@ -96,11 +96,12 @@ pub fn registry() -> HashMap<&'static str, WidgetRenderer> {
 }
 ```
 
-Un pack registra solo los nombres que dibuja. Los nombres que no
-proporciona vuelven al pack base (ver selección de pack más abajo), así que
-`xtop-widget-blocks` registra `cpu`, `memory`, `processes`, `network`,
-`storage`, `disk_io`, `summary` y `sensors` en su apariencia ASCII mientras
-que cualquier otro nombre conserva el renderizado base.
+Un pack registra solo los nombres que dibuja. En un host que enlace ambos
+packs, los nombres que no proporciona pueden volver al pack base (ver
+selección de pack más abajo). `xtop-widget-blocks` registra `cpu`, `memory`,
+`processes`, `network`, `storage`, `disk_io`, `summary` y `sensors` en su
+apariencia ASCII, mientras que cualquier otro nombre conserva el renderizado
+base.
 
 ## Qué ofrece `WidgetState`
 
@@ -203,7 +204,7 @@ let dim = to_color(state.theme_palette()[8]);    // processes zebra rows
 Los colores de los medidores eligen índices de paleta a partir de los
 umbrales de `state.alerts()` mediante `xtop_widget_core::util::gauge_gradient`.
 Los índices son *roles* semánticos (DR-UX3): la tabla de roles vive en
-`xtop-widget-core/src/util.rs` (0 bg, 1 alert, 2 good, 3 warn, 4
+`xtop-widget-core/src/util/` (0 bg, 1 alert, 2 good, 3 warn, 4
 lectura/descarga, 5 escritura/subida, 6 acento, 7 fg, 8 dim, 9–15 rampa de
 series múltiples) y `docs/widgets.md` la repite. Los packs pueden usar los
 mismos números pero no deben inventar ranuras no documentadas.
@@ -224,17 +225,25 @@ implementa en `xtop/src/tui/layout/engine.rs`:
 
 ## Instalar un widget runtime
 
-El kernel no tiene `widget scaffold` ni un `widget install` de compilación que
-edite su manifiesto y su tabla de packs. La ruta runtime es un addon de
-widget:
+Un crate de pack de `xtop-widget-api` no es un addon runtime: la ABI de
+invitado `wasm_v1` es la superficie `xtop-wasm-contract` / `xtop-wasm-guest`
+del repositorio de plugins. Para ejecutar un widget en el kernel estándar:
 
-1. Escribe el invitado WASM contra `xtop-wasm-guest` / `xtop-wasm-contract` y
-   proporciona un `manifest.json` con `kind = widget` y
-   `protocol = wasm_v1`, más un entrypoint `.wasm`.
-2. Instálalo con `xtop widget install <path|git-url>` (un `Cargo.toml` raíz
-   se compila con `cargo build --release --target wasm32-unknown-unknown`)
-   o con `--binary <url> --manifest <path|url> [--sha256 <hex>]`.
-3. `xtop widget list` lista los addons de widget instalados;
-   `xtop widget remove <id>` elimina uno.
+1. Escribe un invitado WASM contra `xtop-wasm-guest` y compílalo para
+   `wasm32-unknown-unknown` (ver `docs/wasm-widgets.md` del repositorio de
+   plugins).
+2. Proporciona un `manifest.json` con `kind = widget` y
+   `protocol = wasm_v1`, más el punto de entrada `.wasm`.
+3. Instálalo con `xtop widget install <path|git-url>` (un `Cargo.toml` raíz
+   se compila con `cargo build --release --target
+   wasm32-unknown-unknown`) o con
+   `--binary <url> --manifest <path|url> [--sha256 <hex>]`.
+4. `xtop widget list` lista los addons de widget instalados; `xtop widget
+   remove <id>` elimina uno. Los widgets WASM necesitan la capa proveedora
+   opcional `wasm` (`xtop layer install wasm`, fuente en `xtop-layers/wasm`);
+   el kernel informa de `no runtime provider for 'wasm'` cuando falta. El
+   helper legacy `xtop-wasm-host` no se usa en los kernels actuales.
 
-El kernel nunca edita su propio `Cargo.toml`, tabla de packs ni código.
+El kernel nunca edita su propio `Cargo.toml`, tabla de packs ni código, y no
+tiene ninguna ruta de `widget install` ni `widget scaffold` en tiempo de
+compilación.

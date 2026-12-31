@@ -123,12 +123,11 @@ real de frames en los tests ni en el propio efecto.
 
 ## Estado
 
-- **Contrato**: hecho en este crate (M1.6), con los docs del crate
-  estableciendo el contrato del host anterior.
-- **Implementaciones**: el repo `effects` aporta la referencia legacy en
-  tiempo de compilación `xtop-effect-fade`; el kernel estándar no la enlaza y
-  selecciona addons de efecto runtime por el id persistido en `effect`.
-- **Consumidores**: hosts que embeban el contrato; el kernel estándar usa la
-  ruta de addons runtime. Los efectos runtime responden al protocolo `frame`
-  y no pueden asumir una garantía de ritmo más allá del contrato del host
-  anterior.
+- **Contrato**: hecho en este crate, con los docs del crate estableciendo el
+  contrato del host anterior.
+- **Implementaciones**: `xtop-effect-fade` en el repositorio `effects` es la
+  implementación de referencia legacy en tiempo de compilación. El kernel
+  estándar no la enlaza ni enlaza este crate; selecciona addons de efecto
+  runtime `process_json_v1` instalados (instalados con `xtop effect install`).
+- **Consumidores**: autores externos de efectos. Ningún efecto puede asumir
+  una garantía de ritmo más allá del contrato del host anterior.

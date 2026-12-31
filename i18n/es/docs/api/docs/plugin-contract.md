@@ -6,12 +6,11 @@ compartido de xtop (DR-1). Dos partes implementan contra él:
 - el **host** (el kernel `xtop`, a través de su copia interna del contrato)
   proporciona un `HostState` y entrega a los plugins un `PluginContext` sobre
   él;
-- los **plugins** (el repo `xtop-cli/plugins`, p. ej. el legacy en tiempo de
+- los **plugins** (el repo `xtop-cli/plugins`, p. ej. el crate legacy en tiempo de
   compilación `xtop-plugin-samurai`) implementan `Plugin` y actúan a través de
-  ese contexto. El kernel estándar no enlaza el crate; ejecuta addons
-  `process_json_v1` en runtime.
+  ese contexto.
 
-El crate nunca depende del kernel, así que cualquier repo puede consumirlo de
+El crate nunca depende del kernel, así que cada repo puede consumirlo de
 forma independiente. Solo depende de ratatui (por el tipo `Frame` en la
 closure de render del widget) y de serde (por `AlertThresholds`).
 
@@ -30,12 +29,13 @@ closure de render del widget) y de serde (por `AlertThresholds`).
 | `PluginError` | `error.rs` | Recoverable / Fatal / UnknownAction |
 | `PluginWidget` | `widget.rs` | registro de widget de plugin (renderiza sobre `&dyn HostState`) |
 | `hex_to_rgb` | `color.rs` | `#rrggbb` → `[u8; 3]`; las entradas inválidas/cortas recurren al negro por canal |
-| módulo `model` | `model/` | el modelo de datos compartido, ver [data-model.md](data-model.md) |
+| módulo `model` | `model/` | el modelo de datos compartido (submódulos `system`, `memory`, `disk`, `network`, `process`, `device`), ver [data-model.md](data-model.md) |
 
-Todo excepto `model` también se re-exporta en la raíz del crate
-(`xtop_plugin_api::Plugin`, `xtop_plugin_api::PluginCapability`, ...), que
-es como lo importan el plugin de ejemplo de este archivo y
-`xtop-plugin-samurai`.
+Todo, incluido cada tipo de `model`, también se re-exporta en la raíz del crate
+(`xtop_plugin_api::Plugin`, `xtop_plugin_api::PluginCapability`,
+`xtop_plugin_api::SystemSnapshot`, ...), que es como lo importan el plugin de
+ejemplo de este archivo y `xtop-plugin-samurai`. La ruta canónica del modelo
+`xtop_plugin_api::model::<Type>` sigue siendo estable.
 
 ## `PluginManifest`
 
@@ -49,11 +49,12 @@ pub struct PluginManifest {
 }
 ```
 
-Un host que enlace este crate lee el manifest cuando el plugin se registra
+Un host que enlaza este crate lee el manifest cuando el plugin se registra
 para construir el contexto (capacidades) y para crear el directorio de datos
 del plugin bajo su base de datos de plugins. El kernel estándar no enlaza el
-crate; ejecuta addons `process_json_v1` en runtime. Los consumidores deberían
-tomar la versión de `env!("CARGO_PKG_VERSION")` en lugar de fijarla a mano.
+crate; ejecuta addons `process_json_v1` en runtime en su lugar. Los
+consumidores deberían tomar la versión de `env!("CARGO_PKG_VERSION")` en lugar
+de fijarla a mano (M4.1 alinea samurai).
 
 ## Trait `Plugin`
 
@@ -78,9 +79,9 @@ Semánticas del ciclo de vida (de los docs de los métodos):
   defecto.
 - `on_enable` / `on_disable` — se llaman una vez cada uno, al cargar/habilitar
   y al deshabilitar/apagar.
-- `on_tick` — se llama en cada tick (el host hace tick al intervalo
-  configurado; ~1 s por defecto, y los plugins pueden dosificar su propio
-  trabajo, como hacía samurai cada 5.º tick).
+- `on_tick` — se llama en cada tick (el kernel hace tick al intervalo
+  configurado; ~1 s por defecto, y plugins como samurai dosifican su propio
+  trabajo — cada 5.º tick — por encima de eso).
 - `on_key` — eventos de tecla como cadenas; devuelve `Ok(true)` cuando se
   consume.
 - `data_provider` — datos extra de sistema opcionales; el kernel fusiona el
@@ -143,7 +144,8 @@ Detalles del contrato en los que confiar:
 - `alerts`, `config` y `data_dir` son lecturas sin gate disponibles para
   todos los plugins.
 - `PluginContext::new(host, plugin_data_dir: PathBuf, capabilities: Vec<PluginCapability>)`
-  es público; lo llama el host al registrar plugins.
+  es público; un host que embebe este crate es hoy su único llamador. El kernel
+  estándar usa su copia interna y carga addons de proceso.
 
 Variantes de `PluginCapability` (`#[non_exhaustive]`, deriva `Clone, Debug,
 PartialEq`): `ReadSystemInfo`, `KillProcesses`, `ModifyConfig`,
@@ -158,10 +160,11 @@ ecosistema que el host pueda empezar a honrar más adelante.
 
 ## `HostState`
 
-La superficie del lado del kernel que un plugin puede tocar; el kernel la
-implementa para su estado de aplicación vivo (`impl HostState for AppState`
-en el `xtop/src/plugins/host.rs` del kernel). Los plugins nunca dependen de
-tipos del kernel — solo de este trait. **El trait tiene 9 métodos**:
+La superficie del lado del host que un plugin puede tocar. El kernel implementa
+su copia interna para el estado vivo de la aplicación (`impl HostState for
+AppState` en el `xtop/src/core/state/host.rs` del kernel) sin enlazar este
+crate. Los plugins nunca dependen de tipos del kernel — solo de este trait.
+**El trait tiene 9 métodos**:
 
 | Método | Firma | Significado |
 |---|---|---|
@@ -191,9 +194,10 @@ pub enum PluginError {
 
 `Display`: `Recoverable` imprime el mensaje verbatim, `Fatal` imprime
 `FATAL: <msg>`, `UnknownAction` imprime `unknown action: <action>`.
-`PluginError` implementa `std::error::Error`. El extension host del kernel lo
-mapea a `ExtensionError` al reenviar acciones de plugins a extensiones
-(kernel `xtop/src/plugins/extension_host.rs`).
+`PluginError` implementa `std::error::Error`. El kernel ya no incluye un
+extension host estilo servidor (el antiguo mapeo de `extension_host.rs`
+desapareció); los addons de extensión runtime ejecutan acciones de proceso en
+su lugar.
 
 ## `SystemDataProvider`
 
@@ -233,18 +237,19 @@ deliberadamente distinto del `WidgetRegistration` de `xtop-widget-api` (que
 dibuja sobre `WidgetState`); son dos contratos diferentes y no deben
 compartir nombre (DR-2, M1.3 — este tipo se renombró desde un
 `WidgetRegistration` duplicado). El motor de renderizado del kernel da
-precedencia a los widgets de los plugins sobre cualquier pack (ver
-[widget-contract.md](widget-contract.md)).
+precedencia a los widgets de plugins sobre el renderizador nativo interno
+(ver [widget-contract.md](widget-contract.md)).
 
 ## Implementar un plugin — paso a paso
 
-Los pasos reflejan lo que hacía el legacy `xtop-plugin-samurai`
-(`plugins/plugins/xtop-plugin-samurai/src/lib.rs`) y lo que espera un host que
-enlace el contrato. El kernel estándar usa addons runtime en su lugar.
+Los pasos reflejan el crate legacy en tiempo de compilación
+`xtop-plugin-samurai` (`plugins/plugins/xtop-plugin-samurai/src/lib.rs`) y lo
+que espera un host que enlaza el contrato.
 
 **1. Declarar la dependencia.** Los crates de plugins viven en el repo
-`plugins` y consumen el crate publicado en crates.io (ver
-[architecture.md](architecture.md) para el patrón temporal de path-dep):
+`plugins` y consumen el crate publicado `0.1.1`; una dependencia de path a
+`api/crates/` es una forma temporal de desarrollo local (ver
+[architecture.md](architecture.md)):
 
 ```toml
 [dependencies]
@@ -345,16 +350,17 @@ Añade `PluginCapability::ModifyConfig` a las capacidades declaradas para
 permitirlo.
 
 **3. Opcional: aportar un widget o datos.** Devuelve `Some(PluginWidget)`
-desde `widget()` — el kernel solo lo recoge cuando el manifest declara
+desde `widget()` — un host solo lo recoge cuando el manifest declara
 `RenderWidgets` — o `Some(Box::new(my_provider))` desde `data_provider()` —
 solo se recoge con `ReadSystemInfo` declarado — con el provider fusionado a
-través del provider composite del kernel.
+través del provider composite del host.
 
-**4. Cableado del host.** El kernel registra el plugin como
-`Box<dyn Plugin>` a través de su `PluginManager` (crea el dir de datos desde
+**4. Cableado del host.** Un host que enlaza este crate registra el plugin como
+`Box<dyn Plugin>` a través de su plugin manager (crea el dir de datos desde
 el id del manifest, construye `PluginContext::new(state, dir, capabilities)`,
 llama a `on_enable`), y después impulsa `on_tick` por tick, `on_key` por
-tecla, `execute` por comando con nombre y `on_disable` al apagar. Los autores
-de plugins no tocan `HostState`; solo ven el contexto. Escribir un doble de
-test que implemente `HostState` se hace copiando el patrón `FakeHost` de los
-tests dentro del crate en `context.rs`.
+tecla, `execute` por comando con nombre y `on_disable` al apagar. El kernel
+estándar no enlaza este crate; su ruta runtime es un addon `process_json_v1`.
+Los autores de plugins no tocan `HostState`; solo ven el contexto. Escribir un
+doble de test que implemente `HostState` se hace copiando el patrón `FakeHost`
+de los tests dentro del crate en `context.rs`.

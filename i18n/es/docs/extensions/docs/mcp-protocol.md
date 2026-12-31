@@ -58,7 +58,6 @@ una herramienta MCP cuyo **nombre es la acción con `.` reemplazada por `_`**
 Las descripciones y los objetos JSON `inputSchema` que anuncia `tools/list`
 se mantienen aquí, por herramienta; las cadenas de acciones, el id del
 plugin y el mapeo de nombres de herramientas provienen del crate del plugin.
-El servidor es legacy y standalone: el kernel estándar no lo aloja.
 
 ## Comportamiento de tools/call
 

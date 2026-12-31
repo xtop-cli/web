@@ -5,8 +5,8 @@ extensiones compartido (DR-4). El contrato describe extensiones **estilo
 servidor**: integraciones de larga duración (como el servidor MCP standalone
 en `xtop-extension-mcp`) que dirigen un host a través de una vista
 `ExtensionHost`. El kernel no enlaza este crate ni aloja extensiones estilo
-servidor; los addons de extensión runtime ejecutan acciones
-`process_json_v1`.
+servidor; los addons de extensión runtime ejecutan acciones `process_json_v1`
+en su lugar.
 
 El crate es deliberadamente mínimo e independiente: declara **cero
 dependencias** y nunca depende del kernel. Su doc de crate prevé que las
@@ -63,9 +63,10 @@ exactamente esos ids.
 ## Qué puede dirigir una extensión — `ExtensionHost` / `ExtensionContext`
 
 Un host estilo servidor implementa `ExtensionHost` sobre su estado vivo y
-entrega a las extensiones
-un `ExtensionContext` sobre él. Las extensiones actúan a través del
-contexto — nunca sobre tipos del kernel:
+entrega a las extensiones un `ExtensionContext` sobre él. El kernel actual ya
+no implementa esta ruta de host; los addons de extensión runtime son acciones
+de proceso. Las extensiones actúan a través del contexto — nunca sobre tipos
+del kernel:
 
 ```rust
 pub trait ExtensionHost {
@@ -96,9 +97,11 @@ MCP se corresponde con una tupla `(plugin_id, action, params)` que se ejecuta
 contra el plugin `samurai` alojado, tras un `ctx.tick()` opcional para
 refrescar los datos (`extensions/extensions/xtop-extension-mcp/src/lib.rs`).
 
-El mapeo de errores de plugin a errores de extensión es la referencia del
-comportamiento de error entre contratos: `Recoverable`/`Fatal` se mapean uno
-a uno y `UnknownAction` se convierte en un mensaje `Recoverable`.
+El antiguo extension host del kernel mapeaba errores de plugin a errores de
+extensión con la misma intención (`Recoverable`/`Fatal` uno a uno,
+`UnknownAction` como mensaje `Recoverable`). Ese host se eliminó del kernel
+estándar; los addons de extensión runtime ejecutan acciones `process_json_v1`
+en su lugar.
 
 ## `ExtensionError`
 
@@ -124,8 +127,7 @@ de hook, ningún registro de hooks, y `ExtensionManifest` no porta metadatos
 de hook. La superficie de estilo hook se añadirá a este crate cuando un
 consumidor real la necesite — hasta entonces se queda fuera del contrato a
 propósito (sin superficie especulativa, la misma regla que la decisión D4
-para los efectos). El kernel estándar no aloja extensiones estilo servidor;
-los addons de extensión runtime ejecutan acciones `process_json_v1`.
+para los efectos).
 
 ## Implementar una extensión
 
@@ -174,6 +176,7 @@ impl Extension for MyServer {
 Un host estilo servidor crearía la extensión, crearía
 `ExtensionContext::new(&mut state)` sobre su estado vivo, llamaría a
 `run_server(server_id, &mut ctx)` y propagaría el error hacia arriba. El
-kernel ya no proporciona ese host. Las extensiones consumen
-`xtop-extension-api` `0.1.1` desde el repo `extensions` (ver
-[architecture.md](architecture.md) para el patrón temporal de path-dep).
+kernel ya no proporciona esa ruta de host. Las extensiones consumen el crate
+publicado `xtop-extension-api` `0.1.1` desde el repo `extensions`; una
+dependencia de path a `api/crates/` es una forma temporal de desarrollo local
+(ver [architecture.md](architecture.md)).

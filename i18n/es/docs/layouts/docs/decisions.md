@@ -44,10 +44,10 @@ el registro de widgets en tiempo de compilación. Consecuencias aceptadas:
 ## D-2 — Los ids de widget son cadenas no validadas; la resolución es en tiempo de ejecución
 
 **Decisión.** Los archivos de diseño nombran los widgets como cadenas
-simples (`LayoutNode::Widget { name }` en `src/model.rs`). El crate no lleva
+simples (`LayoutNode::Widget { name }` en `src/model.rs`). El formato no lleva
 una lista blanca: no tiene dependencia de los repositorios de widgets/
 plugins, así que no puede saber qué ids son válidos para una compilación
-dada del kernel (qué packs están compilados, qué plugins están habilitados).
+dada del kernel (qué addons de widget runtime o plugins están instalados).
 
 **Consecuencia, tal como se implementa en el kernel actual.** Los ids de
 widget se resuelven en tiempo de render contra, en orden: los addons de
@@ -59,8 +59,9 @@ de los nombres desconocidos una vez por proceso en stderr
 (`warn_unknown_widgets`, `engine.rs`) y la ruta de pantalla completa muestra
 `No widget registered for '<name>'` (`xtop/src/tui/screen.rs`). El propio
 informe de este repositorio se limita a saltarse los ficheros
-estructuralmente inválidos en stderr (`load_layouts_from_dir`); un fichero
-con forma válida pero un id de widget desconocido se analiza sin problema.
+estructuralmente inválidos en stderr (el loader del crate histórico); un
+fichero con forma válida pero un id de widget desconocido se analiza sin
+problema.
 
 **Por qué se mantiene así.** La validación en tiempo de compilación
 acoplaría este repositorio al registro de widgets y a cada combinación de
@@ -80,8 +81,8 @@ del default; los nombres nuevos se añaden después de los defaults.
 consumidores que todavía tratan una lista como ordenada por modo, pero el
 kernel ahora resuelve layouts por nombre (`config.layout_name`). El kernel
 actual solo embebe el layout nativo `Base`; cualquier otro layout (incluido
-Dashboard y los presets `detail_*`) es un asset del catálogo o un fichero de
-usuario.
+Dashboard y los presets `detail_*`) es un asset externo del catálogo o un
+fichero de usuario.
 
 **Por qué.** El orden de paleta y el acoplamiento modo ↔ diseño deben
 permanecer estables mientras los usuarios personalizan libremente; ver
@@ -91,7 +92,7 @@ renumerado).
 
 ## Estado
 
-- Crate: `xtop-layout` v0.1.1, `rust-version = "1.87"`, edición 2021,
+- Crate fuente: `xtop-layout` v0.1.1, `rust-version = "1.87"`, edición 2021,
   GPL-3.0-or-later, sin dependencias de terceros más allá de serde/serde_json.
   Se conserva como referencia y no está publicado; el kernel internaliza el
   mismo modelo, loader y modos.

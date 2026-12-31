@@ -1,39 +1,55 @@
 # Widgets en tiempo de ejecución WASM
 
-`xtop-plugin-wasm` construye **`xtop-wasm-host`**, un binario auxiliar externo
-que convierte módulos `*.wasm` en widgets de plugin normales. El kernel ya no
-enlaza `xtop-plugin-wasm` ni wasmi: inicia un helper por módulo e intercambia
-JSON delimitado por líneas. El helper carga el módulo a través del sandbox de
-[wasmi](https://github.com/wasmi-lang/wasmi), le pide un manifest y una lista
-de dibujo, y devuelve la lista al kernel, que la reproduce sobre el frame.
+Los addons de widget runtime `wasm_v1` los sirve la **capa de proveedor
+`wasm`** opcional del repositorio `xtop-layers/wasm`. El kernel estándar no
+enlaza wasmi ni invoca `xtop-wasm-host`; enruta las peticiones de los guests a
+través del puente genérico de proveedores (`xtop layer install wasm`). El crate
+`xtop-plugin-wasm` de este repositorio es la fuente histórica del host que se
+conserva para inspección standalone de guests; su binario `xtop-wasm-host` es
+legacy.
+
 Los guests nunca ven ratatui, el kernel ni la terminal: intercambian con el
-helper JSON definido por
-[`xtop-wasm-contract`](../plugins/xtop-wasm-contract/src/lib.rs).
+host JSON definido por
+[`xtop-wasm-contract`](../plugins/xtop-wasm-contract/src/lib.rs). Los tipos
+wire de widgets de cara al kernel en `xtop-addon-api::widget` reflejan ese
+contrato; un guest compilado con el SDK/contrato de este repositorio carga en
+la capa de proveedor.
 
-Como los widgets se registran por la ruta normal de plugins, un widget en
-tiempo de ejecución tiene precedencia sobre la tabla de packs interna y puede
-reemplazar cualquier nombre de widget, incluidos nombres como `base`.
+El crate del contrato está dividido por responsabilidad wire (`manifest.rs`,
+`state/`, `draw.rs`, `protocol.rs`); todos los tipos se re-exportan en la raíz
+del crate, así que `xtop_wasm_contract::State`, `::Snapshot`, `::Process`, etc.
+siguen funcionando.
 
-## Construir e instalar el helper
+Como los widgets se registran a través de la ruta nativa de widgets de plugin,
+un widget runtime tiene precedencia sobre la tabla de packs nativa y puede
+reemplazar cualquier nombre de widget — incluidos nombres como `cpu`.
 
-Construye el helper desde este repositorio:
+## Capa de proveedor
+
+Instala el runtime desde el repositorio `xtop-layers/catalog` (o un checkout
+local):
+
+```sh
+xtop layer install wasm
+```
+
+La capa de proveedor declara `provides: ["wasm"]` y `guest_runtime`. Sin ella,
+los widgets/addons `wasm_v1` y las capas `runtime: wasm` no se ejecutan y el
+kernel imprime
+`no runtime provider for 'wasm'; install one with 'xtop layer install wasm'`.
+El proveedor ejecuta una instancia sandbox de wasmi por guest (fuel, tope de
+memoria, import `host.log`, recorte, recarga en caliente); el kernel solo
+reenvía peticiones genéricas de proveedor. Consulta el README de
+`xtop-layers/wasm` para las operaciones del proveedor y los detalles del
+protocolo.
+
+Para pruebas standalone legacy de un módulo, `xtop-plugin-wasm` aún se puede
+compilar y manejar directamente:
 
 ```sh
 cargo build --release -p xtop-plugin-wasm
-# binario: target/release/xtop-wasm-host
+# binary: target/release/xtop-wasm-host (legacy, not launched by xtop)
 ```
-
-Instala `xtop-wasm-host` junto al binario `xtop` o en `PATH`.
-`XTOP_WASM_HOST` sobrescribe la ruta. El kernel resuelve el helper en este
-orden:
-
-1. `XTOP_WASM_HOST`, cuando apunta a un fichero;
-2. un hermano del binario `xtop` en ejecución;
-3. cada directorio de `PATH`.
-
-Si falta el helper, el kernel registra un aviso y omite los widgets WASM; el
-resto de la base sigue funcionando. No hay feature Cargo `plugin-wasm` y el
-kernel no enlaza wasmi.
 
 ## Instalar widgets
 
@@ -45,14 +61,13 @@ Los addons de widget son directorios con un manifest y un entrypoint `.wasm`:
   name.wasm
 ```
 
-Instálalos con `xtop widget install <dir|git-url>` (un `Cargo.toml` raíz
+Instala uno con `xtop widget install <dir|git-url>` (un `Cargo.toml` raíz
 compila para `wasm32-unknown-unknown`) o
 `xtop widget install --binary <module> --manifest <manifest>`; la forma
 genérica `xtop addon install --source/--binary` sigue funcionando. El comando
-tipado rechaza un manifiesto cuyo `kind` no sea `widget` antes de compilar o
+tipado rechaza un manifest cuyo `kind` no sea `widget` antes de compilar o
 preparar nada. Al arrancar, el kernel escanea el directorio `widget/`, valida
-cada manifest, inicia `xtop-wasm-host <module>` para el entrypoint, le pide el
-manifest y registra el widget resultante:
+cada manifest y registra el widget guest a través del proveedor `wasm`:
 
 | Plataforma | Directorio |
 |---|---|
@@ -60,20 +75,12 @@ manifest y registra el widget resultante:
 | macOS | `~/Library/Application Support/xtop/widget/` |
 | Windows | `%APPDATA%\xtop\widget\` |
 
-Por compatibilidad, el kernel sigue escaneando ficheros `*.wasm` sueltos en
-el directorio legacy `wasm/`; define `XTOP_WASM_DIR` para anular ese directorio
-legacy por completo:
-
-```sh
-XTOP_WASM_DIR=/opt/xtop-widgets xtop
-```
-
 Reglas de descubrimiento:
 
-- Que falte el directorio es normal: no se registra ningún widget en tiempo de
-  ejecución.
-- Los manifests inválidos y los módulos que no compilan o no se instancian se
-  registran en stderr y se omiten; los demás widgets siguen cargando.
+- Que falte el directorio es normal — no se registra ningún widget runtime.
+- Los manifests de addon inválidos y los módulos que fallan al compilar o
+  instanciar se registran en stderr y se omiten; los widgets restantes siguen
+  cargando.
 - Cuando dos módulos declaran el mismo nombre de manifest, gana el primer
   fichero por orden lexicográfico de ruta y el duplicado se registra en el log.
 - El `name` del manifest (o el nombre de fichero sin extensión cuando `name`
@@ -82,23 +89,26 @@ Reglas de descubrimiento:
 
 ## Protocolo wire
 
-El kernel ejecuta `xtop-wasm-host <module.wasm>` con stdin/stdout por pipe y
-stderr heredado. El transporte es un objeto JSON por línea, usando
-`xtop-wasm-contract::Request` / `Response`:
+La capa de proveedor es dueña del proceso/instancia del guest: llama a la ABI
+del guest (`manifest`, `render`, `result_len`), reproduce la lista de dibujo
+devuelta y la cachea en el kernel. El transporte de proceso legacy de
+`xtop-wasm-host` (conservado para el crate histórico y las pruebas standalone)
+es un objeto JSON por línea, usando `xtop-wasm-contract::Request` / `Response`:
 
 | Dirección | Línea | Significado |
 |---|---|---|
-| kernel → helper | `{"type":"manifest"}` | Pide el manifest del guest; se envía una vez al cargar. |
-| kernel → helper | `{"type":"render","state":{...}}` | Pide una lista de dibujo; se envía una vez por tick. |
-| kernel → helper | `{"type":"shutdown"}` | Pide al helper que salga limpiamente. |
-| helper → kernel | `{"type":"manifest","manifest":{...}}` | Respuesta a `manifest`. |
-| helper → kernel | `{"type":"draw","ops":[...]}` | Respuesta a `render`. |
-| helper → kernel | `{"type":"log","message":"..."}` | Diagnóstico opcional; el kernel lo imprime en stderr. |
+| host → host del guest | `{"type":"manifest"}` | Pide el manifest del guest; se envía una vez al cargar. |
+| host → host del guest | `{"type":"render","state":{...}}` | Pide una lista de dibujo; se envía una vez por tick. |
+| host → host del guest | `{"type":"shutdown"}` | Pide al helper que salga limpiamente. |
+| host del guest → host | `{"type":"manifest","manifest":{...}}` | Respuesta a `manifest`. |
+| host del guest → host | `{"type":"draw","ops":[...]}` | Respuesta a `render`. |
+| host del guest → host | `{"type":"log","message":"..."}` | Diagnóstico opcional. |
 
-Las peticiones y respuestas están limitadas a 16 MiB y 8 MiB
-respectivamente, y cada intercambio tiene un timeout de 2 s. Un render
-fallido conserva la última lista de dibujo buena y registra un aviso; si falta
-el helper, los widgets WASM se desactivan con un aviso.
+El kernel actual nunca lanza ese helper; usa el puente genérico
+`ProviderRequest`/`ProviderResponse` documentado en el repo `api` y en
+`xtop-layers/wasm`. Un render fallido conserva la última lista de dibujo buena
+y registra una vez; un proveedor ausente desactiva los widgets WASM con un
+error claro.
 
 ## Referenciar un widget en un layout
 
@@ -138,9 +148,10 @@ módulos escritos a mano.
 | `render` | `(i32, i32) -> i32` | Analiza el JSON de `State` en `(ptr, len)`, escribe el JSON de `DrawList` y devuelve su puntero. Devuelve 0 para rechazar el payload. |
 | `result_len` | `() -> i32` | Longitud en bytes del JSON escrito por la última llamada a `manifest`/`render`. |
 
-El host llama a `manifest` una vez al cargar y a `render` una vez por tick,
+El helper llama a `manifest` una vez al cargar y a `render` una vez por tick,
 luego lee `result_len` inmediatamente después de cada llamada y copia el JSON
-desde la memoria del guest. El único import del host es:
+desde la memoria del guest. Los resultados están acotados a 8 MiB y deben
+quedar dentro de la memoria lineal del guest. El único import del host es:
 
 | Import | Firma | Significado |
 |---|---|---|
@@ -228,11 +239,11 @@ Ejemplo:
 
 ## Sandbox
 
-- **Fuel**: 100.000.000 unidades de fuel por secuencia de llamada host→guest
+- **Fuel**: 100.000.000 unidades de fuel por secuencia de llamada helper→guest
   (una llamada `manifest` o `render` incluyendo las llamadas `alloc`, `dealloc`
   y `result_len` a su alrededor). wasmi cobra fuel por instrucción ejecutada,
-  así que un bucle descontrolado se detiene con un trap en lugar de colgar el
-  kernel.
+  así que un bucle descontrolado se detiene con un trap dentro del helper en
+  lugar de colgar el kernel.
 - **Memoria**: tope de 64 MiB de memoria lineal por instancia de guest.
 - **Imports**: solo se enlaza `host.log`; cualquier otro import hace fallar la
   instanciación.
@@ -286,8 +297,7 @@ por tick.
 ## Acciones de depuración
 
 El widget también expone la API estándar de acciones de plugin (`status`,
-`render`, `reload`), accesible desde agentes y desde el host a través del
-protocolo de acciones del plugin:
+`render`, `reload`), accesible desde agentes/MCP mediante `execute_plugin`:
 
 | Acción | Devuelve |
 |---|---|
@@ -378,16 +388,17 @@ cp target/wasm32-unknown-unknown/release/my_widget.wasm \
 }
 ```
 
-6. Prueba el helper sin el kernel:
+6. Prueba el módulo a través del proveedor (ruta normal) con
+   `xtop widget install ...` y un layout que referencie su nombre de manifest,
+   o usa la ruta legacy del helper/inspect standalone:
 
 ```sh
 printf '%s\n' '{"type":"manifest"}' '{"type":"shutdown"}' | \
   target/release/xtop-wasm-host target/wasm32-unknown-unknown/release/my_widget.wasm
 ```
 
-   El helper imprime la línea de respuesta del manifest. `xtop-plugin-wasm`
-   también expone un helper `inspect` en su librería para renders con estado
-   sintético.
+   `xtop-plugin-wasm` también expone un helper `inspect` para renders con
+   estado sintético; la ruta actual del kernel es la capa de proveedor `wasm`.
 
 ## Solución de problemas
 

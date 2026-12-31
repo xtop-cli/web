@@ -34,8 +34,8 @@ addons de plugin runtime son procesos `process_json_v1` instalados con
 
 Este crate es la única fuente de verdad (DR-6) para:
 
-- `PLUGIN_ID` — el id del plugin (`"samurai"`), usado por un host que cargue
-  el plugin y por la extensión MCP para `execute_plugin`.
+- `PLUGIN_ID` — el id del plugin (`"samurai"`), usado por una compilación de
+  host en tiempo de compilación y por la extensión MCP para `execute_plugin`.
 - `actions::*` — los 12 nombres de acción que entiende `execute()`:
   `SYSTEM_SUMMARY`, `PROCESSES_TOP`, `PROCESSES_SEARCH`, `PROCESS_INFO`,
   `PROCESS_KILL`, `PROCESS_ALERTS`, `THRESHOLD_SET`, `THRESHOLD_GET`,
@@ -82,7 +82,7 @@ processes.top("5,filter=nginx")                    # top 5 processes named nginx
 
 ## Análisis heurístico
 
-El analizador se ejecuta **cada quinto tick** (el kernel emite un tick
+El analizador se ejecuta **cada quinto tick** (el host emite un tick
 aproximadamente una vez por segundo, así que más o menos cada 5 segundos) y
 conserva hasta **50 alertas** por ejecución repartidas en **10 reglas**. Las
 reglas y sus umbrales exactos están documentadas en
@@ -105,11 +105,11 @@ reglas y sus umbrales exactos están documentadas en
 
 ## Widget TUI
 
-El plugin registra un widget llamado `samurai` (igual a `PLUGIN_ID`). En un
-host que embeba el crate, habilita el plugin (necesita la capacidad
+En un host que embeba el crate, el plugin registra un widget llamado `samurai`
+(igual a `PLUGIN_ID`). Para verlo, habilita el plugin (necesita la capacidad
 `RenderWidgets`) y añade `"samurai"` a un layout. El kernel estándar no carga
 este widget en tiempo de compilación; los widgets runtime son addons WASM
-instalados con `xtop widget install`:
+instalados con `xtop widget install`.
 
 ```jsonc
 {
@@ -132,11 +132,11 @@ herramientas para IA lo proporciona el crate legacy standalone
 `xtop-extension-mcp` del
 [repositorio de extensiones](https://github.com/xtop-cli/extensions). Ese
 servidor no lo aloja el kernel estándar, que ya no expone `xtop mcp`; las
-extensiones runtime ejecutan acciones `process_json_v1`. Depende de este crate en tiempo de compilación,
-dirige el plugin con `execute_plugin(PLUGIN_ID, action, params)` y deriva
-sus 12 herramientas de las constantes `actions::*`; consulta
-`docs/mcp-protocol.md` en ese repositorio para el mapeo del protocolo
-(wire).
+extensiones runtime ejecutan acciones `process_json_v1` en su lugar. El crate
+MCP depende de este crate en tiempo de compilación, dirige el plugin con
+`execute_plugin(PLUGIN_ID, action, params)` y deriva sus 12 herramientas de
+las constantes `actions::*`; consulta `docs/mcp-protocol.md` en ese
+repositorio para el mapeo del protocolo (wire).
 
 ## Documentación
 
@@ -155,4 +155,4 @@ cargo build --workspace
 
 ## Licencia
 
-GPL-3.0-or-later
+GPL-3.0-or-later. Consulta el [LICENSE](../../LICENSE) del repositorio.

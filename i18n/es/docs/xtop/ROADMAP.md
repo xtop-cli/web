@@ -28,7 +28,7 @@ Se sincroniza automáticamente con las Issues de GitHub.
 - [x] Scripts automatizados de instalación/desinstalación para Linux y macOS (`install.sh`, `uninstall.sh`) (#13)
 - [x] Scripts automatizados de instalación/desinstalación para Windows (`install.ps1`, `uninstall.ps1`) (#14)
 - [x] Comandos rápidos de instalación con curl/wget (#15)
-- [ ] Pipeline CI/CD para releases binarias multiplataforma automatizadas (#16)
+- [x] Pipeline CI/CD para releases binarias multiplataforma automatizadas (#16)
 - [ ] Paquetes de distribución (AUR, Homebrew, Winget, APT) (#17)
 
 ## Fase 4: Configuración y personalización <!-- phase:config -->
@@ -74,9 +74,9 @@ Se sincroniza automáticamente con las Issues de GitHub.
 
 ## Fase 8: Refactor del kernel <!-- phase:refactor -->
 
-Línea base hecha: paquete único (librería + binario) con áreas `core`,
-`cli` y `tui`; los autores externos usan los contratos de API publicados y los
-addons runtime se instalan en la raíz de configuración.
+Línea base hecha: paquete único (librería + binario) con áreas estratificadas
+`core`, `cli` y `tui`; los autores externos usan los contratos de API publicados
+y los addons runtime se instalan en la raíz de configuración.
 Aquí solo se lista el trabajo de refactor pendiente (la logística de git se
 gestiona fuera de este roadmap).
 
@@ -107,7 +107,8 @@ gestiona fuera de este roadmap).
       marcadores TODO/FIXME/XXX/HACK = 0, `pub use ...::*` comodín <= 30,
       LOC por área de nivel superior <= 2400, árbol de plugins muerto pre-monocrate ausente
       (su ruta vive solo dentro del script de auditoría como la propia guarda),
-      la única semilla de tema base (`x`) y el `catalog.json` raíz. El grafo de
+      la única semilla de tema base (`x`) y la ausencia de `catalog.json` en la
+      raíz del kernel (el catálogo vive en xtop-cli/themes). El grafo de
       dependencias/ciclos de módulos y la detección de pub sin usar NO están
       implementados por el script (ver la nota diferida abajo).
 

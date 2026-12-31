@@ -43,7 +43,7 @@ tema o layout es un addon descargado del catálogo oficial con
       <td><code>layout_mode</code></td>
       <td>string</td>
       <td><code>"Dashboard"</code></td>
-      <td>Modo de layout solicitado; su fichero es un asset del catálogo (solo <code>Base</code> está embebido). Uno de <code>Dashboard</code>, <code>Vertical</code>, <code>Horizontal</code>, <code>CpuFocus</code>, <code>MemoryFocus</code>, <code>NetworkFocus</code>, <code>ProcessFocus</code>. Se ignora mientras <code>layout_name</code> nombre un layout válido.</td>
+      <td>Modo de layout integrado (una disposición responsiva interna, no un fichero JSONC de layout embebido). Uno de <code>Dashboard</code>, <code>Vertical</code>, <code>Horizontal</code>, <code>CpuFocus</code>, <code>MemoryFocus</code>, <code>NetworkFocus</code>, <code>ProcessFocus</code>. Se ignora mientras <code>layout_name</code> nombre un layout personalizado válido.</td>
     </tr>
     <tr>
       <td><code>layout_name</code></td>
@@ -86,6 +86,12 @@ tema o layout es un addon descargado del catálogo oficial con
       <td>string (opcional)</td>
       <td>ausente</td>
       <td>Efecto de frame aplicado a cada frame renderizado: el valor selecciona el addon de efecto instalado con ese id de manifiesto. Un valor ausente o desconocido desactiva los efectos.</td>
+    </tr>
+    <tr>
+      <td><code>layer</code></td>
+      <td>string</td>
+      <td><code>"system"</code></td>
+      <td>Capa activa para las sesiones interactivas. <code>system</code> usa el pack nativo integrado y los layouts JSONC; cualquier nombre de capa instalada inicia la TUI con esa capa. La configuración específica de cada capa vive en <code>~/.config/xtop/layers/&lt;name&gt;/config.json</code> y se gestiona con <code>xtop layer config</code>.</td>
     </tr>
     <tr>
       <td><code>disabled_plugins</code></td>
@@ -224,7 +230,7 @@ los enums locales de render del kernel (publicados como
 <ul>
   <li><code>charset</code>: <code>braille</code> (por defecto), <code>dot</code>, <code>block</code>, <code>half_block</code>, <code>bar</code> &mdash; marcadores de gráfico usados por los gráficos históricos.</li>
   <li><code>borders</code>: <code>native</code> (por defecto, marco clásico de una línea), <code>rounded</code>, <code>double</code>, <code>plain</code>, <code>ascii</code> (<code>plain</code>/<code>ascii</code> dibujan un marco ASCII puro <code>+-|</code>).</li>
-  <li><code>pack</code>: pack de widgets usado para cada widget sin anulación por widget (<code>"default"</code> es el renderer nativo <code>base</code>; la compilación base no tiene features de packs y los addons runtime se referencian por el nombre de su manifiesto).</li>
+  <li><code>pack</code>: pack de widgets usado para cada widget sin anulación por widget (<code>"default"</code> o sin definir selecciona el pack nativo compilado, que proporciona <code>base</code> más los renderers históricos <code>header</code>, <code>cpu</code>, <code>memory</code>, <code>storage</code>, <code>network</code>, <code>processes</code>, <code>summary</code>, <code>disk_io</code> y <code>sensors</code>; no hay otras features de packs en tiempo de compilación. Los addons de widget runtime se registran por el nombre de su manifiesto y anulan los renderers del pack por nombre).</li>
   <li><code>widgets</code>: mapa de anulaciones por nombre de widget, cada una acepta <code>charset</code>, <code>borders</code> y <code>pack</code>.</li>
 </ul>
 

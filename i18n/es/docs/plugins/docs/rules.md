@@ -1,10 +1,5 @@
 # Reglas heurísticas de Samurai
 
-> Estado: **legacy**. Estas reglas describen el plugin legacy en tiempo de
-> compilación `xtop-plugin-samurai`; el kernel estándar no lo enlaza. Los
-> plugins runtime son addons `process_json_v1` instalados con
-> `xtop plugin install`.
-
 El analizador de Samurai ejecuta las diez reglas siguientes sobre la tabla de
 procesos en vivo y conserva hasta **50 alertas** por ejecución
 (`MAX_ALERTS`, truncadas al final del pase). Cada regla devuelve como máximo

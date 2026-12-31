@@ -268,11 +268,19 @@ Cualquier otro tema es externo y se instala desde el catálogo oficial en
 
 ### `xtop theme list`
 
+```
+xtop theme list
+```
+
 Lista el tema base, los temas descargados y los ficheros JSONC de usuario. Los
 temas descargados muestran versión, autor y licencia desde el manifiesto local
 `assets.json`.
 
 ### `xtop theme available`
+
+```
+xtop theme available
+```
 
 Obtiene el catálogo oficial y lista cada tema con su id, nombre visible,
 versión, autor, licencia y estado de instalación. La fuente del catálogo puede
@@ -280,14 +288,26 @@ sobrescribirse con `XTOP_CATALOG_URL`.
 
 ### `xtop theme current`
 
+```
+xtop theme current
+```
+
 Imprime el tema persistido en `config.json`.
 
-### `xtop theme show <theme>`
+### `xtop theme show`
+
+```
+xtop theme show <theme>
+```
 
 Imprime la fuente, ruta opcional y metadatos de versión/autor/licencia,
 seguidos del modelo de tema normalizado como JSON.
 
-### `xtop theme set <theme>`
+### `xtop theme set`
+
+```
+xtop theme set <theme>
+```
 
 Persiste el tema seleccionado. El tema debe estar instalado;
 `xtop theme download <theme>` lo instala primero. Las instancias TUI en
@@ -307,6 +327,10 @@ atómica. Los ficheros existentes se omiten salvo que se pase `--force`.
 
 ### `xtop theme path`
 
+```
+xtop theme path
+```
+
 Imprime el directorio de temas del usuario.
 
 ## Layouts
@@ -317,31 +341,53 @@ xtop layout <command> [arguments]
 
 Los layouts son árboles JSONC de splits y hojas de widget. La compilación base
 embebe exactamente un layout integrado (`Base`), cuya raíz es el widget nativo
-`base` dibujado con datos sinf; cualquier otro layout es un asset externo del
-catálogo o un fichero de usuario en el directorio de layouts. Los layouts de
-usuario se fusionan encima del embebido y lo anulan por nombre.
+`base` dibujado con datos sinf; nombres de widget como `header`, `cpu` o
+`network` resuelven a través del pack nativo compilado. Cualquier otro layout
+es un asset externo del catálogo o un fichero de usuario en el directorio de
+layouts. Los layouts de usuario se fusionan encima del embebido y lo anulan
+por nombre.
 
 ### `xtop layout list`
+
+```
+xtop layout list
+```
 
 Lista el layout Base embebido, los layouts descargados y los layouts de
 usuario. El layout actual se marca con un asterisco.
 
 ### `xtop layout available`
 
+```
+xtop layout available
+```
+
 Obtiene el catálogo oficial y lista cada layout con su id, nombre visible,
 categoría, versión, autor, licencia y estado de instalación.
 
 ### `xtop layout current`
 
+```
+xtop layout current
+```
+
 Imprime el layout persistido en `config.json`, o el modo de layout actual si
 no hay nombre.
 
-### `xtop layout show <layout>`
+### `xtop layout show`
+
+```
+xtop layout show <layout>
+```
 
 Imprime la fuente, ruta opcional y metadatos, seguidos de la fuente JSONC
 cuando el layout está en el directorio de layouts del usuario.
 
-### `xtop layout set <layout>`
+### `xtop layout set`
+
+```
+xtop layout set <layout>
+```
 
 Persiste el layout seleccionado. El layout debe estar instalado. Las
 instancias TUI en ejecución siguen el cambio en el siguiente tick y recargan
@@ -362,13 +408,21 @@ escriben de forma atómica. Los ficheros existentes se omiten salvo que se pase
 
 `xtop layout install` es un alias de `xtop layout download`.
 
-### `xtop layout check <file.jsonc|file.json>`
+### `xtop layout check`
+
+```
+xtop layout check <file.jsonc|file.json>
+```
 
 Ejecuta el mismo parser que en runtime e informa de la validez estructural. No
 comprueba si los ids de widget resuelven en la compilación actual del kernel. Un
 fichero válido sale con estado 0; uno inválido sale con estado 1.
 
 ### `xtop layout path`
+
+```
+xtop layout path
+```
 
 Imprime el directorio de layouts del usuario.
 
@@ -392,22 +446,38 @@ layout, se instalan ambos.
 
 ### `xtop config generate`
 
+```
+xtop config generate
+```
+
 Crea `config.json`, `themes/x.jsonc` y `layouts/base.jsonc` cuando faltan. Es
 la misma operación que `xtop --gen-config`.
 
 ### `xtop config path`
 
+```
+xtop config path
+```
+
 Imprime el directorio de configuración, el de temas, el de layouts y la ruta
 del manifiesto de assets instalados.
 
-### `xtop config get <key.path>`
+### `xtop config get`
+
+```
+xtop config get <key.path>
+```
 
 Imprime el valor efectivo de configuración seleccionado. Las cadenas se
 imprimen tal cual; los objetos y arrays se imprimen como JSON pretty. Las rutas
 usan puntos e índices de array, por ejemplo `alerts.cpu_high` o
 `keybindings.quit.0`.
 
-### `xtop config set <key.path> <value>`
+### `xtop config set`
+
+```
+xtop config set <key.path> <value>
+```
 
 Analiza el valor como JSON cuando es posible; si no, como cadena, y después
 valida toda la configuración antes de guardar. Los nombres de tema y layout se
@@ -422,9 +492,17 @@ xtop config set keybindings.quit '["q","ctrl+q"]'
 
 ### `xtop config list`
 
+```
+xtop config list
+```
+
 Imprime la configuración efectiva como JSON pretty.
 
-### `xtop config reset --yes`
+### `xtop config reset`
+
+```
+xtop config reset --yes
+```
 
 Restaura la configuración por defecto. `--yes` es obligatorio para evitar un
 reset accidental.
@@ -488,16 +566,14 @@ macOS/Windows).
 
 ## Dependencias del kernel y APIs de autor
 
-El kernel es autocontenido: no tiene dependencias de crates `xtop-*` y no
-enlaza `wasmi`. El modelo de datos, el contrato de render y el protocolo JSON de
-addons son copias internas bajo `src/core/`; el parseo de layouts vive en
-`core/layout`. El helper externo `xtop-wasm-host` del repositorio de plugins
-posee el sandbox de wasmi. `default = []`, y no hay crates de implementación
-del ecosistema, secciones `[patch]` ni dependencias git.
-
-Los crates publicados `xtop-plugin-api`, `xtop-widget-api`,
-`xtop-effect-api` y `xtop-extension-api` `0.1.1` son los contratos para autores
-externos; el kernel no los consume.
+El kernel enlaza los crates `xtop-addon-api` y `xtop-layer-api` (`0.0.1`), solo
+de protocolo, como fuente única del modelo de datos compartido, los formatos
+wire de addons/widgets, el protocolo de capas y el puente genérico de
+proveedores runtime. No enlaza `wasmi`: la capa proveedora opcional `wasm`
+posee el motor. Los crates publicados `xtop-plugin-api`, `xtop-widget-api`,
+`xtop-effect-api` y `xtop-extension-api` `0.1.1` siguen siendo SDKs de autor
+heredados y no son dependencias del kernel. `default = []`; no hay crates de
+implementación del ecosistema, secciones `[patch]` ni dependencias git.
 
 ## Addons
 
@@ -505,11 +581,14 @@ externos; el kernel no los consume.
 xtop addon <command> [arguments]
 ```
 
-La compilación base incluye el widget nativo `base`, un layout embebido
-(`Base`), el tema embebido `x` y el cliente del helper externo de widgets
-WASM. El renderer nativo `base` nunca usa WASM. Los addons de widget son
-módulos WASM en sandbox; los addons de plugin, efecto y extensión son procesos
-auxiliares; los layouts y temas extra también son addons. Hay dos familias:
+La compilación base incluye el pack nativo de widgets compilado (`base` más
+los renderers históricos `header`, `cpu`, `memory`, `storage`, `network`,
+`processes`, `summary`, `disk_io` y `sensors`), un layout embebido (`Base`), el
+tema embebido `x` y el cliente externo de helper de widgets WASM. Los
+renderers del pack nativo nunca usan WASM. Los addons de widget son módulos WASM
+en sandbox que anulan renderers del pack por nombre; los addons de plugin,
+efecto y extensión son procesos auxiliares; los layouts y temas extra también
+son addons. Hay dos familias:
 
 - **Assets del catálogo**: temas y layouts JSONC instalados con
   `xtop theme download`, `xtop layout download` o `xtop addon install`.
@@ -612,17 +691,18 @@ Un manifiesto de plugin runtime declara `schema`, `id`, `name`, `version`,
 `kind`, `protocol`, `entrypoint`, una `description` opcional y
 `capabilities` (`ReadSystemInfo`, `KillProcesses`, `ModifyConfig`,
 `RenderWidgets` o una cadena personalizada) más los metadatos `actions`
-opcionales descritos arriba. Los addons `process_json_v1` intercambian un
-objeto JSON de petición/respuesta por línea por stdin/stdout.
+opcionales del lado del kernel descritos arriba. Los addons `process_json_v1`
+intercambian un objeto JSON de petición/respuesta por línea por stdin/stdout.
 
 Los addons de plugin se descubren y registran al arrancar, independientemente
 de las features de Cargo. Los addons de widget con `kind = widget` y
-`protocol = wasm_v1` se escanean bajo `<config>/widget/<id>/`, se cargan con el
-helper externo `xtop-wasm-host` y se registran igual; los manifiestos o módulos
-inválidos se registran en el log y se omiten. El helper se descubre mediante
-`XTOP_WASM_HOST`, junto al binario `xtop` o en `PATH`; cuando falta, los widgets
-WASM se omiten y el resto de la base sigue funcionando. El directorio legacy
-`wasm/` sin id sigue siendo un fallback. Los addons de efecto se ejecutan cuando
+`protocol = wasm_v1` se escanean bajo `<config>/widget/<id>/`, se cargan con la
+capa proveedora externa (`wasm`) y se registran igual; los manifiestos o módulos
+inválidos se registran en el log y se omiten. Sin un proveedor instalado esos
+addons se omiten con una pista `xtop layer install wasm`; el proveedor se
+descubre desde el binario `xtop` o en `PATH`; cuando falta, los widgets WASM se
+omiten y el resto del pack nativo sigue funcionando. El directorio legacy
+`wasm/` suelto sigue siendo un fallback. Los addons de efecto se ejecutan cuando
 la clave de configuración persistida `effect` coincide con el id de su
 manifiesto: la TUI envía una petición `frame` por frame renderizado y aplica el
 patch devuelto. Las peticiones de frame usan un timeout corto de 200 ms; un
@@ -724,16 +804,18 @@ TUI envía una petición `frame` por frame renderizado.
 xtop widget <command> [arguments]
 ```
 
-`base` es el renderer nativo dentro del kernel. Los addons de widget son
-módulos `wasm_v1` instalados bajo `<config>/widget/<id>/` y cargados con el
-helper externo `xtop-wasm-host`; nunca editan el código del kernel ni
+El pack nativo compilado del kernel proporciona `base` más los renderers
+históricos `header`, `cpu`, `memory`, `storage`, `network`, `processes`,
+`summary`, `disk_io` y `sensors`. Los addons de widget son módulos `wasm_v1`
+opcionales instalados bajo `<config>/widget/<id>/` y cargados a través de la
+capa proveedora runtime (`wasm`); nunca editan el código del kernel ni
 `Cargo.toml`. `xtop widget install` acepta un directorio de fuente o URL git, o
 un `.wasm` precompilado más manifiesto; `xtop widget list` y
 `xtop widget remove <id>` operan solo con addons de widget. Referencia un addon
-de widget en los layouts por el nombre de su manifiesto. Los widgets
-proporcionados por plugins mantienen precedencia, y los nombres que ningún
-addon proporciona quedan sin resolver (el motor de render avisa una vez por
-nombre).
+de widget en los layouts por el nombre de su manifiesto. Los addons de widget y
+los widgets proporcionados por plugins anulan los renderers del pack nativo por
+nombre; los nombres fuera del pack que ningún addon proporciona quedan sin
+resolver (el motor de render avisa una vez por nombre).
 
 ### Addons de extensión
 
@@ -750,7 +832,8 @@ las gestionan; las acciones se ejecutan con
 | `XTOP_CATALOG_URL` | Sobrescribe la fuente del catálogo usada por `theme available`, `layout available` y los comandos de descarga. Acepta una URL HTTP(S), una ruta local o una URL `file://`. |
 | `XTOP_MAX_PROCESSES` | Sobrescribe el tope de la instantánea de procesos. Por defecto: 200. |
 | `XTOP_WASM_DIR` | Sobrescribe el directorio legacy de WASM suelto; los addons de widget usan `<config>/widget/<id>/`. |
-| `XTOP_WASM_HOST` | Ruta al helper externo `xtop-wasm-host`. Cuando no se define, xtop mira junto a su propio binario y luego en `PATH`; si falta el helper, los widgets WASM se omiten. |
+| `XTOP_LAYERS_CATALOG_URL` | Sobrescribe la URL del catálogo `xtop-layers` usada por `xtop layer install <name>` (admite rutas locales/`file://` para mirrors y pruebas). |
+
 
 macOS y Windows usan sus directorios de configuración de plataforma; consulta
 [configuration.md](configuration.md).
@@ -825,3 +908,42 @@ xtop --change-theme madrid
 - [customization.md](customization.md): temas, layouts y widgets runtime.
 - [plugin.md](plugin.md): arquitectura de plugins y autoría.
 - [core.md](core.md): qué ofrece el núcleo reutilizable del kernel.
+
+## Capas
+
+```
+xtop layer <command> [arguments]
+xtop <layer> [command] [flags]
+```
+
+Las capas son capacidades de nivel superior separadas de los addons. La capa
+integrada `system` usa el pack nativo y los layouts JSONC; las capas externas se
+instalan bajo `~/.config/xtop/layers/<name>/`. Cada subcomando y cada comando de
+capa tiene `--help` en inglés (`xtop layer --help`,
+`xtop layer install --help`, `xtop net --help`, `xtop net interfaces --help`,
+...).
+
+| Comando | Descripción |
+| --- | --- |
+| `xtop layer install <name\|path\|url> [--repo <path\|url>] [--force]` | Instalación desde fuente: catálogo, directorio local o URL git; un `Cargo.toml` se compila con `cargo build --release` (por defecto; no hace falta un binario precompilado) |
+| `xtop layer install <name> --binary <url> --manifest <path\|url> --sha256 <hex> [--force]` | Instalación precompilada: descarga un binario de capa precompilado con verificación SHA-256; no ejecuta `cargo build` |
+| `xtop layer list` | Lista la capa `system` integrada y las capas instaladas, marcando la activa con `*` |
+| `xtop layer use <name>` | Persiste `"layer"` en `config.json` para nuevas sesiones (`system` vuelve a los layouts nativos) |
+| `xtop layer remove <name>` | Borra el directorio de una capa instalada y restablece la capa activa a `system` cuando es necesario |
+| `xtop layer info <name> [--json]` | Imprime los metadatos del manifiesto (comandos, acciones, esquema de configuración, estado) |
+| `xtop layer run <name>` | Ejecuta la TUI interactiva con esa capa (`system` ejecuta los layouts nativos) |
+| `xtop layer config <layer> [get <key>\|set <key> <value>\|reset]` | Muestra o edita `~/.config/xtop/layers/<layer>/config.json` usando los valores por defecto del esquema |
+
+Las capas instaladas se invocan directamente como `xtop <layer> ...`: sin
+argumentos abren la vista TUI continua; una palabra de comando ejecuta el
+protocolo de comandos de la capa e imprime stdout/stderr con su código de
+salida; `--help` renderiza ayuda en inglés por capas desde el manifiesto. Las
+capas nativas son procesos persistentes que hablan JSON delimitado por líneas
+(`describe`, `render`, `command`, `shutdown`); las capas con `runtime: wasm` se
+enrutan a través de la capa proveedora instalada (`xtop layer install wasm`) o
+fallan con esa pista de instalación. El `config.json` de la capa se pasa en las
+peticiones de render/command; el estado declarado (`selection`, `search`, `sort`,
+`focus`, `fullscreen`) lo devuelve el kernel. Las escenas son declarativas
+(`Split`, `Panel`, `Text`, `Gauge`, `Bar`, `Sparkline`, `Chart`, `Table`,
+`ProcessTable`, `Widget`) con un escape `Draw` versionado y controlado,
+recortado/acotado y estilizado con el tema activo de xtop.

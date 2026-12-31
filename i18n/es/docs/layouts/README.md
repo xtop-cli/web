@@ -22,11 +22,11 @@ asset del catálogo instalado bajo demanda con `xtop layout download <name>`
 
 ```
 xtop-cli/layouts/
-  src/                  fuente histórica del crate xtop-layout (no publicado, no es API)
+  src/                  historical xtop-layout crate source (not published, not an API)
   layouts/
-    default/            10 layouts JSONC del catálogo: Dashboard, seis modos,
-                        tres presets Detail (ninguno embebido por el kernel)
-    custom/             layouts de la comunidad (assets del catálogo, vía PR)
+    default/            10 shipped catalog JSONC layouts: Dashboard, six modes,
+                        three detail presets (none embedded by the kernel)
+    custom/             community layouts (catalog assets, via PR)
 ```
 
 ### Ficheros del catálogo por defecto
@@ -60,7 +60,7 @@ catálogo oficial, o copia un fichero JSONC en el directorio de layouts del
 usuario:
 
 ```sh
-xtop layout download "Dashboard"     # o cualquier id/nombre visible del catálogo
+xtop layout download "Dashboard"     # or any catalog id/display name
 xtop layout set "Dashboard"
 xtop layout check my_layout.jsonc
 ```
@@ -115,6 +115,9 @@ render.
 
 ## Licencia
 
-GPL-3.0-or-later. Consulta [LICENSE](LICENSE). Los layouts aportados por la
-comunidad permanecen bajo la licencia elegida por sus autores; consulta la
-nota de licencia.
+GPL-3.0-or-later. Consulta [LICENSE](LICENSE). El material creado por
+Xscriptor es GPL; las contribuciones a este repositorio permanecen bajo la
+licencia elegida por sus autores; consulta la nota de licencia. Los layouts y
+addons de terceros creados fuera de este repositorio son obras independientes
+instaladas como ficheros de datos y pueden usar la licencia que sus autores
+elijan; no están ligados a la licencia de xtop ni de este repositorio.

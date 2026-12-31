@@ -105,7 +105,7 @@
     <p><strong>Disk I/O</strong> -- Velocidades de lectura y escritura por dispositivo de disco en bytes por segundo.</p>
   </li>
   <li>
-    <p><strong>Processes</strong> -- Lista desplazable de procesos ordenados por uso de CPU (los 200 primeros por defecto; se puede cambiar con <code>XTOP_MAX_PROCESSES</code>), con búsqueda en vivo que filtra por nombre de proceso.</p>
+    <p><strong>Processes</strong> -- Lista desplazable de procesos ordenados por uso de CPU (los 200 primeros por defecto; se puede cambiar con <code>XTOP_MAX_PROCESSES</code>), con búsqueda en vivo que filtra por nombre de proceso. Los valores de usuario, línea de comandos o ruta que el sistema operativo no expone (por ejemplo, procesos protegidos de Windows, o procesos de otros usuarios sin privilegios) se muestran como <code>?</code>; el estado de los procesos en Windows queda vacío.</p>
   </li>
   <li>
     <p><strong>GPU</strong> -- Medidores de uso de GPU (disponible en hardware compatible).</p>
@@ -256,14 +256,16 @@ escriben en stderr y salen con estado 2. Consulta
 bajo el directorio de configuración; los grupos tipados nunca editan el código
 del kernel ni <code>Cargo.toml</code>. Usa
 <code>xtop plugin install &lt;path|git-url&gt;</code> o
-<code>--binary --manifest</code> (y los grupos <code>effect</code>,
+<code>--binary</code> (y los grupos <code>effect</code>,
 <code>widget</code> o <code>extension</code> equivalentes);
 <code>xtop addon</code> es la interfaz genérica para todos los tipos. Los
 detalles de los widgets viven en
 <a href="customization.md#widget-packs">customization.md
 (&ldquo;Widget Addons&rdquo;)</a>, los de los plugins en
-<a href="plugin.md">plugin.md</a>. La compilación base carga addons de widget
-<code>wasm_v1</code> desde el directorio de configuración — consulta
+<a href="plugin.md">plugin.md</a>. La compilación base renderiza los widgets
+históricos mediante su pack nativo compilado dentro; también carga addons de
+widget <code>wasm_v1</code> desde el directorio de configuración como
+anulaciones opcionales — consulta
 <a href="customization.md#runtime-widgets">customization.md
 (&ldquo;Runtime Widgets&rdquo;)</a>.</p>
 

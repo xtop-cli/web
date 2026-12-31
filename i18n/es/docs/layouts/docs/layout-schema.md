@@ -87,7 +87,7 @@ Cada zona de una división (y la raíz) es un objeto JSON:
 |---|---|---|
 | `size` | número, string u omitido | Restricción que esta zona obtiene de su división padre (ver abajo). Omitido ≡ `"*"` (fill). |
 | `widget` | string | Id de widget; ver `docs/authoring.md` para los ids que existen. |
-| `options` | objeto JSON | Opciones de visualización opcionales por widget (DR-UX1); solo significativas junto con `widget`. Passthrough: este crate almacena y serializa el objeto tal cual y nunca lo interpreta — el kernel se lo entrega al renderizador del widget, que es dueño de la semántica (ver "`options` de widget" abajo). |
+| `options` | objeto JSON | Opciones de visualización opcionales por widget (DR-UX1); solo significativas junto con `widget`. Passthrough: el parser almacena y serializa el objeto tal cual y nunca lo interpreta — el kernel se lo entrega al renderizador del widget, que es dueño de la semántica (ver "`options` de widget" abajo). |
 | `direction` | string | Dirección de la división: `"vertical"` o `"horizontal"`, sin distinción de mayúsculas (se compara `direction.to_lowercase()`, así que se aceptan `"Vertical"`, `"VERTICAL"`, etc.; cualquier otra cosa → error `invalid direction: <value>`). |
 | `areas` | array de objetos de zona | Hijos de una división. Opcional; ausente/vacío → una división vacía que se analiza pero no renderiza nada. |
 
@@ -169,7 +169,7 @@ Detalles de análisis, exactamente como se implementa en
   `invalid size constraint: <value>`.
 
 Las zonas Fill las resuelve el renderizador del kernel con igual peso
-(`Constraint::Fill(1)` en `xtop/src/ui/layout/engine.rs`): cuando varios
+(`Constraint::Fill(1)` en `xtop/src/tui/layout/engine.rs`): cuando varios
 hermanos usan `"*"` (u omiten `size`), el espacio sobrante se comparte por
 igual.
 
@@ -264,7 +264,10 @@ modo y tres presets `detail_*`, DR-UX6) son assets externos del catálogo. La
 fuente histórica del crate `xtop-layout` todavía contiene un default
 `dashboard.jsonc` embebido en `src/loader.rs`, pero el kernel no enlaza ese
 crate. Los ficheros distribuidos y los metadatos del catálogo están cubiertos
-por pruebas unitarias:
+por pruebas unitarias (`test_all_shipped_layout_files_parse`,
+`test_preset_extras_parse_with_widget_options`,
+`test_detail_presets_split_coverage_full_tiling`,
+`test_detail_presets_reference_registry_widget_names`):
 
 | Orden | Archivo | `"name"` | Estructura raíz | Ids de widget usados |
 |---|---|---|---|---|
@@ -279,7 +282,7 @@ por pruebas unitarias:
 | 8 | `detail_network.jsonc` | `Detail Network` | vertical: `header` (3) → cuerpo (`*`) dividido en una banda de network (70%) de una división `horizontal` (`network` 60% `options` {ifaces: all} + columna lateral 40% de `summary` 30% / `disk_io` 40% / `memory` 30%) y `processes` (30%, `options` {cpu: total}) | header, network, disk_io, summary, memory, processes |
 | 9 | `detail_processes.jsonc` | `Detail Processes` | vertical: `header` (3) → cuerpo (`*`) dividido en una tira de estadísticas (división `horizontal`, 8 filas: `summary` 20% / `cpu` 28% / `memory` 18% / `storage` 17% / `network` 17%) y `processes` (`*`, `options` {cpu: both}) | header, summary, cpu, memory, storage, network, processes |
 
-Se referencian nueve ids de widget distintos entre los layouts del catálogo:
+Se referencian nueve ids de widget distintos entre los layouts por defecto:
 `header`, `cpu`, `memory`, `storage`, `network`, `processes`, `disk_io` más
 las llegadas UX8.4 `summary` y `sensors` (usadas por los presets de detalle;
 son nombres simples para el formato — la resolución ocurre en tiempo de

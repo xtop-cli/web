@@ -1,15 +1,17 @@
-# xtop-widgets
+<h1 align="center">
+<img src="https://raw.githubusercontent.com/xtop-cli/web/main/public/img/logo.png" width="100px" alt="Xtop logo" />Widgets</h1>
 
-**Paquete de widgets** base para la TUI [xtop](https://github.com/xtop-cli/xtop).
+Fuente de packs de widgets para la TUI [xtop](https://github.com/xtop-cli/xtop).
 
 Los widgets son renderizadores puros: dibujan dentro de un `Rect` recibiendo
 únicamente el contrato de solo lectura [`xtop-widget-api`](https://github.com/xtop-cli/api)
 `WidgetState` — nunca tipos del kernel. `xtop-widget-api` `0.1.1` es el
 contrato de autor. El kernel estándar no enlaza ningún pack de widgets e
 incluye solo el renderer nativo `base`, así que los packs de este repositorio
-son fuentes de referencia en tiempo de compilación (embedding legacy), no
-dependencias del kernel. Los widgets runtime son módulos invitados `wasm_v1`
-separados, construidos con `xtop-wasm-guest` del repositorio de plugins e
+son fuentes de referencia en tiempo de compilación (embedding legacy del host),
+no dependencias del kernel. Los widgets runtime son módulos invitados `wasm_v1`
+separados, construidos con `xtop-wasm-guest` del repositorio de plugins,
+servidos por la capa proveedora opcional `wasm` (`xtop layer install wasm`) e
 instalados con `xtop widget install`; los nombres de widget más allá de `base`
 vienen de esos addons runtime o de plugins, y se resuelven por nombre en
 tiempo de render.
@@ -19,7 +21,7 @@ tiempo de render.
 ```
 xtop-cli/widgets/
   xtop-widget-core/              shared engine for every widget crate
-                                 (chart.rs, options.rs, util.rs: formatting,
+                                 (chart/, processes/, options.rs, util/: formatting,
                                  palette roles, frames, the Painter; the
                                  `testkit` cargo feature carries the
                                  WidgetState test double)
@@ -114,3 +116,13 @@ contrato.
   esquema completo de opciones de diseño por widget (claves, valores por
   defecto, ejemplos, reglas de fallback) y en qué difiere el pack de
   bloques.
+
+## Licencia
+
+GPL-3.0-or-later. Consulta [LICENSE](LICENSE). El material creado por
+Xscriptor es GPL; las contribuciones a este repositorio permanecen bajo la
+licencia elegida por sus autores; consulta la nota de licencia. Los packs de
+widgets de terceros, los widgets WASM y los addons creados fuera de este
+repositorio son obras independientes que hablan los protocolos documentados y
+pueden usar la licencia que sus autores elijan; no están ligados a la licencia
+de xtop ni de este repositorio.

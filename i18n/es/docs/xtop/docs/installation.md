@@ -149,10 +149,19 @@ más <code>LICENSE</code>, <code>README.md</code> y <code>CHANGELOG.md</code>.</
 
 <pre><code>cargo install xtop-cli</code></pre>
 
-<p>La compilación incluye el widget nativo <code>base</code>, el layout
-embebido <code>Base</code> y el tema <code>x</code>, más el host de addons de
-proceso. Los addons de widget WASM necesitan el helper externo
-<code>xtop-wasm-host</code> del repositorio de plugins.</p>
+<p>La compilación incluye el pack nativo de widgets compilado dentro
+(<code>base</code> más los renderers históricos de widgets), el layout
+<code>Base</code> embebido y el tema <code>x</code>, la capa incorporada
+<code>system</code>, el host de addons de proceso en runtime y el puente
+genérico de providers. Los invitados WASM necesitan la capa provider opcional
+instalada con <code>xtop layer install wasm</code>; el kernel no enlaza ningún
+motor WASM.</p>
+
+<p>El árbol de código fuente local es <code>xtop-cli 0.1.3</code> (no publicado
+por este workspace), que incluye los crates de las APIs de protocolo
+(<code>xtop-addon-api</code>, <code>xtop-layer-api</code> 0.0.1), los layers,
+el provider <code>wasm</code> y el control de 100 líneas de código fuente; el
+crate publicado <code>0.1.2</code> es anterior a ellos.</p>
 
 <h3>Linux</h3>
 
@@ -169,7 +178,7 @@ clona el repositorio, compila en modo release e instala el binario en
 # Instalar solo dependencias (Rust, herramientas de build)
 ./install.sh --install-deps
 
-# Aceptado por compatibilidad; los addons de widget WASM usan el helper externo
+# Aceptado por compatibilidad; los invitados WASM usan la capa wasm opcional
 ./install.sh --with-runtime-widgets
 
 # Mostrar ayuda
@@ -190,11 +199,13 @@ clona el repositorio, compila en modo release e instala el binario en
 # o: cargo install --git https://github.com/xtop-cli/xtop</code></pre>
 
 <p>El binario acaba en <code>~/.cargo/bin</code>; asegúrate de que esté en tu
-PATH. La compilación incluye la base nativa y el host de addons de proceso; no
-embebe un motor WASM. Los addons de widget WASM se sirven con el helper
-externo <code>xtop-wasm-host</code>, compilado desde el repositorio de
-plugins. Los plugins, efectos, widgets y extensiones se instalan como addons
-runtime con <code>xtop plugin|effect|widget|extension install</code>.</p>
+PATH. La compilación incluye el pack nativo de widgets y el host de addons de
+proceso en runtime; no embebe un motor WASM. Los invitados WASM se sirven con
+la capa provider <code>wasm</code> opcional
+(<code>xtop layer install wasm</code>). Los plugins, efectos, widgets y
+extensiones se instalan como addons runtime con
+<code>xtop plugin|effect|widget|extension install</code>; los layers con
+<code>xtop layer install</code>.</p>
 
 <h3>Desde un clon</h3>
 

@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-31
+
+- Synced the English docs mirror with the current kernel sources: `sinf`
+  `0.1.4` (rscluster) integration, updated architecture/core/features/usage,
+  changelog entries, and the macOS (Apple M4) and Windows benchmark sections.
+- Updated the Spanish docs mirror across api, xtop, widgets, layouts, plugins,
+  extensions, effects, themes and xtop-layers, adding the missing
+  `layer-contract.md`, `architecture.md`, `benchmarks.md`, layer docs and
+  changelogs.
+- Reworked the landing page in both locales: sinf by rscluster is presented
+  as the system data source (safe API, broad coverage, parallel-friendly
+  snapshots); the themes section is now a compact strip around the embedded,
+  customizable `x` theme; added a dedicated layers/extensibility section
+  linking `github.com/xtop-layers` with a welcome note for addon and layer
+  authors.
+- Updated landing stats, feature cards, install panels (prebuilt
+  installers), first-run note, ecosystem descriptions and repository metadata
+  for the current 0.1.3 local kernel, protocol APIs 0.0.1, layers and native
+  pack.
+- Added the `xtop-layers` documentation hub page and refreshed the web
+  README and docs home in English and Spanish.
+
 ## 2026-12-30
 
 - Synced all documentation mirrors (xtop, api, layouts, plugins, widgets,

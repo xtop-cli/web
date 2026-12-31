@@ -1,10 +1,11 @@
 # Widgets runtime externos (legacy)
 
-> Estado: **legacy**. El kernel estándar `xtop` no enlaza este host. Su ruta
-> runtime de widgets es el helper externo `xtop-wasm-host`; los plugins,
-> efectos y extensiones runtime usan addons `process_json_v1` separados. Este
-> documento describe el host de procesos auxiliares in-repo para hosts que lo
-> embeban.
+> Estado: **legacy**. El kernel estándar `xtop` no enlaza este host y tampoco
+> lanza `xtop-wasm-host`; su ruta runtime de widgets es la capa de proveedor
+> `wasm` (`xtop-layers/wasm`), instalada con `xtop layer install wasm`. Los
+> plugins, efectos y extensiones runtime usan addons `process_json_v1`
+> separados. Este documento describe el host de procesos auxiliares in-repo
+> para hosts que lo embeban.
 
 `xtop-plugin-external` convierte procesos auxiliares en widgets de plugin. El
 host lanza un proceso por descriptor e intercambia **un objeto JSON por línea**
@@ -12,10 +13,11 @@ por stdin/stdout: entran peticiones (`manifest`, `render`, `shutdown`) y salen
 respuestas (`manifest`, `draw`, `log`). El guest puede ser cualquier programa
 en cualquier lenguaje con un runtime.
 
-El kernel actual usa el helper externo [`xtop-wasm-host`](wasm-widgets.md) para
-su ruta runtime de widgets y no enlaza este crate ni lo compila detrás de una
-feature Cargo. Este documento describe el host de procesos auxiliares tal como
-está implementado en este repositorio.
+El kernel actual usa la capa de proveedor `wasm`
+([`wasm-widgets.md`](wasm-widgets.md)) para su ruta runtime de widgets y no
+enlaza este crate, no lo compila detrás de una feature Cargo ni lanza
+`xtop-wasm-host`. Este documento describe el host de procesos auxiliares tal
+como está implementado en este repositorio.
 
 El proceso se ejecuta con los permisos de tu usuario y **es** el sandbox. Usa
 los [widgets WASM](wasm-widgets.md) cuando quieras un guest con capacidades

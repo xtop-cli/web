@@ -34,9 +34,9 @@ proceso `frame` delimitado por líneas.
 
 ## Contrato de invocación del host
 
-Un host que embeba el contrato (`xtop` lo hacía en la ruta legacy en tiempo de
-compilación). Sus obligaciones, tal como documentan los docs del crate
-`xtop-effect-api`, son:
+El crate de contrato (`xtop-effect-api`) define las obligaciones del host que
+se indican a continuación. Un host que embeba un `Effect` (o un host de
+addons runtime equivalente) debe cumplirlas:
 
 - `Effect::on_frame` se llama en **cada frame renderizado**, después de que
   los widgets y el layout se hayan dibujado en el buffer de ratatui y

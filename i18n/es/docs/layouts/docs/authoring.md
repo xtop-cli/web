@@ -239,7 +239,7 @@ El kernel instala los layouts por defecto y de la comunidad **desde el catálogo
 oficial**:
 
 ```sh
-xtop layout download <name>     # o: xtop layout install <name>
+xtop layout download <name>     # or: xtop layout install <name>
 xtop layout download --all
 ```
 

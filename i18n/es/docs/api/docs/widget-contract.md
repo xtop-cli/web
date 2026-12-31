@@ -2,9 +2,10 @@
 
 `xtop-widget-api` (`api/crates/widget-api/`) es el contrato de renderizador
 para packs de widgets (DR-2). Los widgets son las partes visuales que se
-dibujan dentro de las áreas del layout: el kernel incluye un pack base, y
-cualquier otro pack (pack de bloques, comunidad, plugin) proporciona
-renderizadores para los mismos nombres de widget o para otros nuevos.
+dibujan dentro de las áreas del layout. El kernel no enlaza ningún pack:
+incluye un renderizador nativo `base` y carga addons de widgets en runtime; un
+pack que enlaza este contrato proporciona renderizadores para nombres de widget
+existentes o nuevos.
 
 Tres piezas componen el crate:
 
@@ -16,7 +17,7 @@ Tres piezas componen el crate:
 
 La raíz del crate re-exporta `WidgetState`, `WidgetRegistration`,
 `WidgetRenderer` y los **enums** de glifos (`ChartCharset`, `WidgetBorders`);
-los helpers de mapeo de glifos solo son alcanzables bajo el módulo `glyph`
+los helpers de mapeo de glifos son alcanzables **solo** bajo el módulo `glyph`
 (`xtop_widget_api::glyph::to_color` etc. — decisión D5).
 
 Como todo crate de contrato, nunca depende del kernel. Depende de ratatui
@@ -27,10 +28,10 @@ sus métodos de `WidgetState`).
 ## `WidgetState` — la vista del renderizador (28 métodos)
 
 Cada renderizador dibuja contra este trait — nunca contra tipos del kernel.
-El kernel lo implementa sobre su `AppState` vivo
-(`xtop/src/state/widget_state.rs`) y el motor de renderizado se lo entrega a
-los renderizadores de los packs. De solo lectura por diseño: los widgets
-nunca mutan el estado de la aplicación.
+El kernel implementa su copia interna sobre el `AppState` vivo
+(`xtop/src/tui/widget_state.rs`) y el motor de renderizado se la entrega a los
+renderizadores de los packs; no enlaza este crate. De solo lectura por diseño:
+los widgets nunca mutan el estado de la aplicación.
 
 Los 28 métodos del trait, agrupados como en el código fuente:
 
@@ -140,7 +141,7 @@ derivan `Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize` con
 persiste en la config del usuario (`UiStyle`/`WidgetStyle` en el esquema de
 config del kernel).
 
-| Enum | Variants | Por defecto | JSON (serde) |
+| Enum | Variantes | Por defecto | JSON (serde) |
 |---|---|---|---|
 | `ChartCharset` | `Braille`, `Dot`, `Block`, `HalfBlock`, `Bar` | `Braille` | `"braille"`, `"dot"`, `"block"`, `"half_block"`, `"bar"` |
 | `WidgetBorders` | `Native`, `Rounded`, `Double`, `Plain`, `Ascii` | `Native` | `"native"`, `"rounded"`, `"double"`, `"plain"`, `"ascii"` |
@@ -253,7 +254,7 @@ El `WidgetRegistration` de `xtop-widget-api` dibuja sobre `&dyn WidgetState`
 deliberadamente no comparten nombre (M1.3). En el motor de renderizado del
 kernel el orden de resolución es: **primero los widgets de plugins, después
 el pack elegido por el usuario para el nombre, y después el pack por
-defecto** (kernel `ui/layout/engine.rs` + `ui/screen.rs`): los widgets de
+defecto** (kernel `tui/layout/engine.rs` + `tui/screen.rs`): los widgets de
 plugins pueden sustituir cualquier nombre.
 
 ## Implementar un pack

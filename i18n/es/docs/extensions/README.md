@@ -69,6 +69,10 @@ extensions/     this repo
 
 ## Licencia
 
-GPL-3.0-or-later. Consulta [LICENSE](LICENSE). Las contribuciones de usuario
-permanecen bajo la licencia elegida por sus autores; consulta la nota de
-licencia.
+GPL-3.0-or-later. Consulta [LICENSE](LICENSE). El material escrito por
+Xscriptor es GPL; las contribuciones a este repositorio permanecen bajo la
+licencia elegida por sus autores; consulta la nota de licencia. Las
+extensiones y addons de terceros creados fuera de este repositorio son obras
+independientes que hablan los protocolos documentados y pueden usar la
+licencia que elijan sus autores; no están sujetos a la licencia de xtop ni de
+este repositorio.

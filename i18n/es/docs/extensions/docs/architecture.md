@@ -7,8 +7,8 @@
 > standalone.
 
 `xtop-extension-mcp` es una **extensión de tipo servidor** construida sobre
-el crate de contrato `xtop-extension-api`. Nunca se comunica directamente
-con el kernel: el kernel no tiene la feature `mcp-extension` ni el comando
+el crate de contrato `xtop-extension-api`. Nunca se comunica directamente con
+el kernel. El kernel no tiene la feature `mcp-extension` ni el comando
 `xtop mcp`; el crate y su bucle de servidor siguen siendo standalone, y el
 hosting estilo servidor no lo proporciona el kernel estándar.
 
@@ -21,8 +21,8 @@ hosting estilo servidor no lo proporciona el kernel estándar.
   - `run_server(server_id, ctx)` rechaza todo id de servidor distinto de
     `"mcp"` con `ExtensionError::Unknown` y, en caso contrario, ejecuta el
     bucle del servidor stdio.
-- Mientras se ejecuta, la extensión maneja el kernel exclusivamente a través
-  de los dos métodos de [`ExtensionContext`]:
+- Mientras se ejecuta, la extensión dirige el host que la embebe
+  exclusivamente a través de los dos métodos de [`ExtensionContext`]:
   - `tick()` — avanzar el tick de monitorización (también hace tick en los
     plugins alojados); el servidor lo invoca antes de cada ejecución de
     `tools/call`.

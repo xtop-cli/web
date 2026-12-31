@@ -122,6 +122,14 @@ export interface Copy {
     siteLight: string;
     reference: string;
   };
+  layers: {
+    kicker: string;
+    title: string;
+    note: string;
+    cta: string;
+    docs: string;
+    welcome: string;
+  };
   ecosystem: {
     kicker: string;
     title: string;
@@ -172,7 +180,7 @@ const ES: Copy = {
   meta: {
     title: "Xtop — monitor de sistema TUI multiplataforma",
     description:
-      "Xtop es un monitor de sistema TUI multiplataforma escrito en Rust con ratatui: CPU, memoria, red, almacenamiento, procesos, GPU, batería, 12 temas y un ecosistema modular de plugins.",
+      "Xtop es un monitor de sistema TUI multiplataforma escrito en Rust con ratatui: métricas del sistema con sinf (rscluster), CPU, memoria, red, almacenamiento, procesos, GPU, batería, un tema x personalizable y layers extensibles.",
   },
   header: {
     home: "Inicio",
@@ -194,17 +202,17 @@ const ES: Copy = {
       "terminal",
       ".",
     ],
-    lede: "**xtop** es un monitor de sistema TUI multiplataforma escrito en `Rust`: renderizado con `ratatui`, métricas reales con `sinf`, y un kernel fino rodeado de un ecosistema modular — widgets, layouts, plugins, extensiones y efectos. El proyecto vive en la organización `github.com/xtop-cli`.",
+    lede: "**xtop** es un monitor de sistema TUI multiplataforma escrito en `Rust`: renderizado con `ratatui`, métricas reales con [sinf](https://github.com/rscluster/sinf) de `rscluster` (API segura, amplia cobertura y snapshots optimizados para sondeo en paralelo), y un kernel fino rodeado de un ecosistema modular — widgets, layouts, addons y layers extensibles en `github.com/xtop-layers`.",
     ctaInstall: "Instalar",
     ctaDocs: "Documentación",
   },
-  badges: ["Rust 1.95+", "ratatui", "sinf", "linux · macOS · windows", "GPL-3.0-or-later"],
+  badges: ["Rust 1.95+", "ratatui", "sinf · rscluster", "linux · macOS · windows", "GPL-3.0-or-later"],
   stats: [
-    { n: 4, suffix: "", label: "APIs de autor publicadas (0.1.1)" },
+    { n: 2, suffix: "", label: "APIs de protocolo publicadas (0.0.1)" },
     { n: 4, suffix: "", label: "tipos de addon instalables" },
-    { n: 1, suffix: "", label: "widget base nativo y layout Base" },
-    { n: 0, suffix: "", label: "dependencias xtop-* del kernel" },
-    { n: 1, suffix: "", label: "helper externo xtop-wasm-host" },
+    { n: 3, suffix: "", label: "layers: net, dev y proveedor wasm" },
+    { n: 1, suffix: "", label: "tema x y layout Base embebidos" },
+    { n: 0, suffix: "", label: "wasmi dentro del kernel" },
   ],
   features: {
     kicker: "features",
@@ -242,9 +250,14 @@ const ES: Copy = {
         tags: ["real probes", "honest empty"],
       },
       {
+        title: "System data · sinf",
+        body: "Todas las lecturas del sistema vienen de `sinf` de `rscluster`: API pública segura, amplia cobertura de hardware y software, y snapshots incrementales optimizados para sondeo en paralelo.",
+        tags: ["rscluster", "safe api", "coverage"],
+      },
+      {
         title: "Themes",
-        body: "Temas como assets JSONC: el kernel embebe `x` y el resto se instala desde el catálogo.",
-        tags: ["jsonc", "assets", "catalog"],
+        body: "El tema `x` viene incluido y es totalmente personalizable: cualquier tema es un JSONC con 16 slots de rol fijo; los demás se instalan desde el catálogo.",
+        tags: ["x base", "jsonc", "customizable"],
       },
       {
         title: "Layouts",
@@ -252,14 +265,14 @@ const ES: Copy = {
         tags: ["base", "jsonc", "installable"],
       },
       {
-        title: "Runtime addons",
-        body: "Plugins, efectos y extensiones son procesos `process_json_v1`; los widgets son `wasm_v1` con el helper externo `xtop-wasm-host`. Se instalan sin recompilar.",
-        tags: ["process_json_v1", "wasm_v1", "install"],
+        title: "Layers",
+        body: "Capas instalables que añaden comandos como `xtop net` o `xtop dev`, escenas TUI continuas, acciones y configuración propia; la capa `wasm` provee el runtime WASM.",
+        tags: ["extensible", "commands", "scenes"],
       },
       {
-        title: "WASM widgets",
-        body: "El host WASM corre fuera del kernel; si `xtop-wasm-host` no está, los widgets se omiten y la base sigue.",
-        tags: ["external host", "sandbox"],
+        title: "Runtime addons",
+        body: "Plugins, efectos y extensiones son procesos `process_json_v1`; los widgets `wasm_v1` y demás guests corren por la capa proveedora `wasm`. Se instalan sin recompilar.",
+        tags: ["process_json_v1", "wasm_v1", "install"],
       },
     ],
   },
@@ -281,7 +294,7 @@ const ES: Copy = {
   benchmarks: {
     kicker: "benchmarks",
     title: "Rendimiento medido",
-    note: "Tablas comparativas de xtop frente a monitores de recursos populares (btop, htop, bottom, glances, bpytop, bashtop, top) en X Linux. Documento completo y metodología en [docs/benchmarks.md](/docs/en/xtop/docs/benchmarks/).",
+    note: "Tablas comparativas de xtop frente a monitores de recursos populares (btop, htop, bottom, glances, bpytop, bashtop, top). Aquí se resume el host Linux; el documento incluye también macOS (Apple M4) y Windows, con metodología completa en [docs/benchmarks.md](/docs/en/xtop/docs/benchmarks/).",
     tuiTitle: "TUI — arranque y estado estable",
     tuiNote: "Primer contenido ms (med / media / p95), CPU sostenido % (med / media), RSS MiB (med / media / p95).",
     cliSnapshotTitle: "Snapshots one-shot",
@@ -301,17 +314,25 @@ const ES: Copy = {
     docsLink: "Ver documento completo de benchmarks",
   },
   palettes: {
-    kicker: "colors",
-    title: "Doce paletas, un contrato de roles",
-    note: "Cada tema es un par `background`/`foreground` más 16 slots con **rol fijo** (alert, good, warn, rx, tx, accent, dim, serie). Este sitio usa **X** en oscuro y **Madrid** en claro, desde [xscriptor-colors/assets](https://github.com/xscriptor-colors/assets).",
-    siteDark: "este sitio: dark",
-    siteLight: "este sitio: light",
+    kicker: "themes",
+    title: "Un tema incluido, infinitas variantes",
+    note: "El kernel embebe `x` como semilla base y cualquier tema es un asset JSONC con 16 slots de **rol fijo** (alert, good, warn, rx, tx, accent, dim, serie): edítalo o crea el tuyo. Los otros once temas se instalan desde el catálogo. Este sitio usa **X** en oscuro y **Madrid** en claro, desde [xscriptor-colors/assets](https://github.com/xscriptor-colors/assets).",
+    siteDark: "tema base",
+    siteLight: "sitio: light",
     reference: "Referencia completa de slots y roles en [docs/colors.md](/docs/es/xtop/docs/colors/).",
+  },
+  layers: {
+    kicker: "layers",
+    title: "Layers: la extensibilidad de xtop",
+    note: "Una sección dedicada a extender xtop: layers instalables que añaden comandos, escenas TUI continuas, acciones y su propia configuración, como `net`, `dev` y el proveedor `wasm`. El catálogo y las capas viven en [github.com/xtop-layers](https://github.com/xtop-layers/).",
+    cta: "Explorar xtop-layers →",
+    docs: "Docs de layers",
+    welcome: "Autores de addons y layers son bienvenidos a contribuir y cubrir cualquier necesidad de monitoreo.",
   },
   ecosystem: {
     kicker: "ecosystem",
-    title: "Siete repos, una sola fuente de contratos",
-    note: "Cada repo compila standalone contra los contratos de [api](/docs/es/api/) — nunca contra el kernel. Documentación completa, espejada desde cada repositorio, en [/docs/es](/docs/es/).",
+    title: "Nueve repos, contratos compartidos",
+    note: "Los addons y layers hablan protocolos documentados y cada repo compila por separado, nunca dentro del kernel. Documentación completa, espejada desde cada repositorio, en [/docs/es](/docs/es/).",
   },
   install: {
     kicker: "install",
@@ -319,24 +340,24 @@ const ES: Copy = {
     note: "`install.sh` detecta la distro, instala Rust si falta, compila en release y deja el binario en `/usr/local/bin`. Guía completa en [docs/installation.md](/docs/es/xtop/docs/installation/).",
     panels: [
       {
-        head: "Linux · cualquier distro",
+        head: "Linux y macOS · prebuilt",
+        hint: "binario verificado, sin Rust",
+        code: "curl -fsSL https://raw.githubusercontent.com/xtop-cli/xtop/main/install-prebuilt.sh | bash",
+      },
+      {
+        head: "Windows · prebuilt",
+        hint: "PowerShell, sin Rust",
+        code: "irm https://raw.githubusercontent.com/xtop-cli/xtop/main/install-prebuilt.ps1 | iex",
+      },
+      {
+        head: "Build desde fuente · Linux",
         hint: "detecta el gestor de paquetes",
         code: "curl -fsSL https://raw.githubusercontent.com/xtop-cli/xtop/main/install.sh | bash",
       },
       {
-        head: "Windows · PowerShell",
-        hint: "requiere Rust (cargo)",
-        code: "irm https://raw.githubusercontent.com/xtop-cli/xtop/main/install.ps1 | iex",
-      },
-      {
-        head: "macOS · cargo",
-        hint: "también vale para cualquier otra plataforma",
-        code: "cargo install --git https://github.com/xtop-cli/xtop --all-features",
-      },
-      {
         head: "Build desde fuente",
         hint: "release optimizado",
-        code: "git clone https://github.com/xtop-cli/xtop.git\ncd xtop\ncargo run --release",
+        code: "git clone https://github.com/xtop-cli/xtop.git\ncd xtop\ncargo build --release",
       },
     ],
     notes: [
@@ -346,7 +367,7 @@ const ES: Copy = {
       },
       {
         title: "Primera ejecución",
-        body: "Al salir con `q` se guarda `config.json` y se siembran los 12 temas y 10 layouts en el directorio de configuración de tu plataforma.",
+        body: "Al salir con `q` se guarda `config.json` y se siembra el tema base `x.jsonc` en el directorio de configuración de tu plataforma. El resto de temas y layouts se instalan desde el catálogo con `xtop theme download` y `xtop layout download`.",
       },
     ],
   },
@@ -368,13 +389,13 @@ const ES: Copy = {
   },
   cta: {
     title: "¿Quieres aportar código?",
-    body: "Cada área es un repo independiente: widget packs, layouts, plugins, efectos o extensiones se contribuyen sin tocar el kernel. Empieza por **CONTRIBUTING** y el **roadmap**.",
+    body: "Cada área es un repo independiente: widget packs, layouts, plugins, efectos, extensiones y layers se contribuyen sin tocar el kernel (los layers viven en la org **xtop-layers**). Empieza por **CONTRIBUTING** y el **roadmap**.",
     github: "github.com/xtop-cli →",
     docs: "Explorar docs",
   },
   footer: {
     about:
-      "Monitor de sistema TUI multiplataforma escrito en Rust. Renderizado con ratatui, medido con sinf — un kernel fino al centro de un ecosistema modular.",
+      "Monitor de sistema TUI multiplataforma escrito en Rust. Renderizado con ratatui, métricas de sinf (rscluster) — un kernel fino al centro de un ecosistema modular de addons y layers.",
     ecosystem: "Ecosistema",
     docs: "Docs",
     resources: "Recursos",
@@ -399,7 +420,7 @@ const EN: Copy = {
   meta: {
     title: "Xtop — a cross-platform TUI system monitor",
     description:
-      "Xtop is a cross-platform TUI system monitor written in Rust with ratatui: CPU, memory, network, storage, processes, GPU, battery, 12 themes and a modular plugin ecosystem.",
+      "Xtop is a cross-platform TUI system monitor written in Rust with ratatui: system metrics from sinf (rscluster), CPU, memory, network, storage, processes, GPU, battery, a customizable x theme and extensible layers.",
   },
   header: {
     home: "Home",
@@ -421,17 +442,17 @@ const EN: Copy = {
       "terminal",
       ".",
     ],
-    lede: "**xtop** is a cross-platform TUI system monitor written in `Rust`: rendered with `ratatui`, measured with real `sinf` metrics, and built as a thin kernel around a modular ecosystem — widgets, layouts, plugins, extensions and effects. The project lives in the `github.com/xtop-cli` organization.",
+    lede: "**xtop** is a cross-platform TUI system monitor written in `Rust`: rendered with `ratatui`, measured with real [sinf](https://github.com/rscluster/sinf) metrics from `rscluster` (safe API, broad coverage and snapshots optimized for parallel polling), and built as a thin kernel around a modular ecosystem — widgets, layouts, addons and extensible layers at `github.com/xtop-layers`.",
     ctaInstall: "Install",
     ctaDocs: "Documentation",
   },
-  badges: ["Rust 1.95+", "ratatui", "sinf", "linux · macOS · windows", "GPL-3.0-or-later"],
+  badges: ["Rust 1.95+", "ratatui", "sinf · rscluster", "linux · macOS · windows", "GPL-3.0-or-later"],
   stats: [
-    { n: 4, suffix: "", label: "author APIs published (0.1.1)" },
+    { n: 2, suffix: "", label: "protocol APIs published (0.0.1)" },
     { n: 4, suffix: "", label: "installable addon kinds" },
-    { n: 1, suffix: "", label: "native base widget and Base layout" },
-    { n: 0, suffix: "", label: "xtop-* dependencies in the kernel" },
-    { n: 1, suffix: "", label: "external xtop-wasm-host helper" },
+    { n: 3, suffix: "", label: "layers: net, dev and wasm provider" },
+    { n: 1, suffix: "", label: "embedded x theme and Base layout" },
+    { n: 0, suffix: "", label: "wasmi inside the kernel" },
   ],
   features: {
     kicker: "features",
@@ -469,9 +490,14 @@ const EN: Copy = {
         tags: ["real probes", "honest empty"],
       },
       {
+        title: "System data · sinf",
+        body: "Every system reading comes from `sinf` by `rscluster`: safe public API, broad hardware and software coverage, and incremental snapshots optimized for parallel polling.",
+        tags: ["rscluster", "safe api", "coverage"],
+      },
+      {
         title: "Themes",
-        body: "Themes are JSONC assets: the kernel embeds `x` and the rest install from the catalog.",
-        tags: ["jsonc", "assets", "catalog"],
+        body: "The `x` theme ships embedded and is fully customizable: every theme is a JSONC file with 16 fixed-role slots; the rest install from the catalog.",
+        tags: ["x base", "jsonc", "customizable"],
       },
       {
         title: "Layouts",
@@ -479,14 +505,14 @@ const EN: Copy = {
         tags: ["base", "jsonc", "installable"],
       },
       {
-        title: "Runtime addons",
-        body: "Plugins, effects and extensions are `process_json_v1` processes; widgets are `wasm_v1` with the external `xtop-wasm-host` helper. Install them without recompiling.",
-        tags: ["process_json_v1", "wasm_v1", "install"],
+        title: "Layers",
+        body: "Installable capabilities that add commands like `xtop net` or `xtop dev`, continuous TUI scenes, actions and their own config; the `wasm` layer provides the WASM runtime.",
+        tags: ["extensible", "commands", "scenes"],
       },
       {
-        title: "WASM widgets",
-        body: "The WASM host runs outside the kernel; if `xtop-wasm-host` is missing, widgets are skipped and the base keeps running.",
-        tags: ["external host", "sandbox"],
+        title: "Runtime addons",
+        body: "Plugins, effects and extensions are `process_json_v1` processes; `wasm_v1` widgets and other guests run through the `wasm` provider layer. Install them without recompiling.",
+        tags: ["process_json_v1", "wasm_v1", "install"],
       },
     ],
   },
@@ -508,7 +534,7 @@ const EN: Copy = {
   benchmarks: {
     kicker: "benchmarks",
     title: "Measured performance",
-    note: "Head-to-head tables against popular resource monitors (btop, htop, bottom, glances, bpytop, bashtop, top) on X Linux. Full document and methodology in [docs/benchmarks.md](/docs/en/xtop/docs/benchmarks/).",
+    note: "Head-to-head tables against popular resource monitors (btop, htop, bottom, glances, bpytop, bashtop, top). The landing summarizes the Linux host; the full document also covers macOS (Apple M4) and Windows, with complete methodology in [docs/benchmarks.md](/docs/en/xtop/docs/benchmarks/).",
     tuiTitle: "TUI — startup and steady state",
     tuiNote: "First content ms (med / mean / p95), steady CPU % (med / mean), RSS MiB (med / mean / p95).",
     cliSnapshotTitle: "One-shot snapshots",
@@ -528,17 +554,25 @@ const EN: Copy = {
     docsLink: "Full benchmark document",
   },
   palettes: {
-    kicker: "colors",
-    title: "Twelve palettes, one role contract",
-    note: "Every theme is a `background`/`foreground` pair plus 16 slots with a **fixed role** (alert, good, warn, rx, tx, accent, dim, series). This site uses **X** in dark and **Madrid** in light, from [xscriptor-colors/assets](https://github.com/xscriptor-colors/assets).",
-    siteDark: "this site: dark",
-    siteLight: "this site: light",
+    kicker: "themes",
+    title: "One included theme, endless variants",
+    note: "The kernel embeds `x` as its base seed and every theme is a JSONC asset with 16 slots of **fixed role** (alert, good, warn, rx, tx, accent, dim, series): edit it or write your own. The other eleven themes install from the catalog. This site uses **X** in dark and **Madrid** in light, from [xscriptor-colors/assets](https://github.com/xscriptor-colors/assets).",
+    siteDark: "base theme",
+    siteLight: "site: light",
     reference: "Full slot and role reference in [docs/colors.md](/docs/en/xtop/docs/colors/).",
+  },
+  layers: {
+    kicker: "layers",
+    title: "Layers: xtop's extensibility",
+    note: "A dedicated section for extending xtop: installable layers that add commands, continuous TUI scenes, actions and their own configuration, such as `net`, `dev` and the `wasm` provider. The catalog and layers live at [github.com/xtop-layers](https://github.com/xtop-layers/).",
+    cta: "Explore xtop-layers →",
+    docs: "Layers docs",
+    welcome: "Addon and layer authors are welcome to contribute and cover any monitoring need.",
   },
   ecosystem: {
     kicker: "ecosystem",
-    title: "Seven repos, a single source of contracts",
-    note: "Each repo compiles standalone against the contracts in [api](/docs/en/api/) — never against the kernel. Full documentation, mirrored from every repository, lives at [/docs/en](/docs/en/).",
+    title: "Nine repos, shared contracts",
+    note: "Addons and layers speak documented protocols and each repo compiles standalone, never inside the kernel. Full documentation, mirrored from every repository, lives at [/docs/en](/docs/en/).",
   },
   install: {
     kicker: "install",
@@ -546,24 +580,24 @@ const EN: Copy = {
     note: "`install.sh` detects the distribution, installs Rust if missing, builds in release mode and drops the binary into `/usr/local/bin`. Full guide in [docs/installation.md](/docs/en/xtop/docs/installation/).",
     panels: [
       {
-        head: "Linux · any distro",
+        head: "Linux & macOS · prebuilt",
+        hint: "verified binary, no Rust",
+        code: "curl -fsSL https://raw.githubusercontent.com/xtop-cli/xtop/main/install-prebuilt.sh | bash",
+      },
+      {
+        head: "Windows · prebuilt",
+        hint: "PowerShell, no Rust",
+        code: "irm https://raw.githubusercontent.com/xtop-cli/xtop/main/install-prebuilt.ps1 | iex",
+      },
+      {
+        head: "Build from source · Linux",
         hint: "detects the package manager",
         code: "curl -fsSL https://raw.githubusercontent.com/xtop-cli/xtop/main/install.sh | bash",
       },
       {
-        head: "Windows · PowerShell",
-        hint: "requires Rust (cargo)",
-        code: "irm https://raw.githubusercontent.com/xtop-cli/xtop/main/install.ps1 | iex",
-      },
-      {
-        head: "macOS · cargo",
-        hint: "works on any other platform too",
-        code: "cargo install --git https://github.com/xtop-cli/xtop --all-features",
-      },
-      {
         head: "Build from source",
         hint: "release build",
-        code: "git clone https://github.com/xtop-cli/xtop.git\ncd xtop\ncargo run --release",
+        code: "git clone https://github.com/xtop-cli/xtop.git\ncd xtop\ncargo build --release",
       },
     ],
     notes: [
@@ -573,7 +607,7 @@ const EN: Copy = {
       },
       {
         title: "First run",
-        body: "Quitting with `q` saves `config.json` and seeds the 12 themes and 10 layouts into your platform config directory.",
+        body: "Quitting with `q` saves `config.json` and seeds the base `x.jsonc` theme into your platform config directory. The rest of the themes and layouts install from the catalog with `xtop theme download` and `xtop layout download`.",
       },
     ],
   },
@@ -595,13 +629,13 @@ const EN: Copy = {
   },
   cta: {
     title: "Want to contribute code?",
-    body: "Every area is an independent repo: widget packs, layouts, plugins, effects or extensions are contributed without touching the kernel. Start with **CONTRIBUTING** and the **roadmap**.",
+    body: "Every area is an independent repo: widget packs, layouts, plugins, effects, extensions and layers are contributed without touching the kernel (layers live in the **xtop-layers** org). Start with **CONTRIBUTING** and the **roadmap**.",
     github: "github.com/xtop-cli →",
     docs: "Browse the docs",
   },
   footer: {
     about:
-      "Cross-platform TUI system monitor written in Rust. Rendered with ratatui, measured with sinf — a thin kernel at the center of a modular ecosystem.",
+      "Cross-platform TUI system monitor written in Rust. Rendered with ratatui, measured with sinf (rscluster) — a thin kernel at the center of a modular ecosystem of addons and layers.",
     ecosystem: "Ecosystem",
     docs: "Docs",
     resources: "Resources",
